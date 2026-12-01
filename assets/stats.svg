@@ -43,7 +43,7 @@ text{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,mon
   <rect x="336" y="68" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#22D3EE" stroke-opacity=".45"/>
   <rect x="336" y="82" width="3" height="58" rx="1.5" fill="#22D3EE"/>
   <text x="356" y="100" class="lbl">COMMITS · 12MO</text>
-  <text x="356" y="134" font-size="30" font-weight="700" fill="#22D3EE">11</text>
+  <text x="356" y="134" font-size="30" font-weight="700" fill="#22D3EE">60</text>
 </g>
 <g class="fade" style="animation-delay:0.32s">
   <rect x="520" y="68" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#8B5CF6" stroke-opacity=".45"/>
@@ -77,6 +77,6 @@ text{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,mon
 </g>
 
 <line x1="336" y1="254" x2="856" y2="254" stroke="#2A2F6B"/>
-<g><text x="336" y="276" class="lbl">CURRENT STREAK</text><text x="336" y="304" font-size="22" font-weight="700" fill="#FBBF24">3 DAYS</text></g><g><text x="510" y="276" class="lbl">LONGEST STREAK</text><text x="510" y="304" font-size="22" font-weight="700" fill="#F472B6">3 DAYS</text></g><g><text x="684" y="276" class="lbl">ACTIVE DAYS</text><text x="684" y="304" font-size="22" font-weight="700" fill="#22D3EE">42/367</text></g>
+<g><text x="336" y="276" class="lbl">CURRENT STREAK</text><text x="336" y="304" font-size="22" font-weight="700" fill="#FBBF24">3 DAYS</text></g><g><text x="510" y="276" class="lbl">LONGEST STREAK</text><text x="510" y="304" font-size="22" font-weight="700" fill="#F472B6">3 DAYS</text></g><g><text x="684" y="276" class="lbl">ACTIVE DAYS</text><text x="684" y="304" font-size="22" font-weight="700" fill="#22D3EE">41/367</text></g>
 <text x="856" y="46" text-anchor="end" font-size="10" letter-spacing="2" fill="#8B93C7">SYNC 2026-12-01</text>
 </svg>
