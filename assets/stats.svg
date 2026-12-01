@@ -1,0 +1,82 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 340" width="900" height="340" role="img" aria-label="Chipsii GitHub pilot stats">
+<title>Chipsii GitHub pilot stats</title>
+<style>
+text{font-family:ui-monospace,SFMono-Regular,'JetBrains Mono',Menlo,Consolas,monospace;fill:#E2E8F0}
+.lbl{font-size:10px;letter-spacing:2px;fill:#8B93C7}
+.tw{animation:tw 3s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.15}50%{opacity:1}}
+.fade{opacity:0;animation:fade .7s ease-out forwards}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.blink{animation:blink 1s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}.fade{opacity:1}}
+</style>
+<defs>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="blur"><feGaussianBlur stdDeviation="30"/></filter>
+
+</defs>
+
+<rect x="0.5" y="0.5" width="899" height="339" rx="16" fill="#12163A" stroke="#2A2F6B"/>
+<path d="M14 32V14H32 M868 14H886V32 M14 308V326H32 M868 326H886V308" fill="none" stroke="#22D3EE" stroke-width="2" stroke-linecap="round" opacity=".8"/>
+<rect x="16" y="0" width="868" height="2" fill="#22D3EE" opacity=".08"><animate attributeName="y" values="0;340;0" dur="9s" repeatCount="indefinite"/></rect>
+<circle cx="389.1" cy="152.0" r="0.53" fill="#ffffff" class="tw" style="animation-duration:3.9s;animation-delay:-4.5s"/><circle cx="783.1" cy="117.6" r="0.65" fill="#ffffff" class="tw" style="animation-duration:2.8s;animation-delay:-1.7s"/><circle cx="551.9" cy="115.6" r="0.38" fill="#22D3EE" class="tw" style="animation-duration:2.8s;animation-delay:-2.8s"/><circle cx="741.0" cy="17.5" r="0.69" fill="#ffffff" class="tw" style="animation-duration:4.2s;animation-delay:-2.3s"/><circle cx="88.0" cy="227.4" r="0.94" fill="#22D3EE" class="tw" style="animation-duration:4.6s;animation-delay:-2.9s"/><circle cx="165.2" cy="113.1" r="0.61" fill="#ffffff" class="tw" style="animation-duration:4.5s;animation-delay:-2.1s"/><circle cx="349.8" cy="315.3" r="0.77" fill="#ffffff" class="tw" style="animation-duration:3.3s;animation-delay:-4.3s"/><circle cx="829.3" cy="270.2" r="0.81" fill="#ffffff" class="tw" style="animation-duration:3.9s;animation-delay:-0.3s"/><circle cx="91.4" cy="246.2" r="0.61" fill="#ffffff" class="tw" style="animation-duration:3.1s;animation-delay:-1.1s"/><circle cx="592.9" cy="286.2" r="0.33" fill="#ffffff" class="tw" style="animation-duration:2.5s;animation-delay:-1.1s"/><circle cx="541.8" cy="255.6" r="0.52" fill="#22D3EE" class="tw" style="animation-duration:2.9s;animation-delay:-4.5s"/><circle cx="874.0" cy="86.9" r="0.50" fill="#ffffff" class="tw" style="animation-duration:2.3s;animation-delay:-3.8s"/><circle cx="739.2" cy="245.4" r="0.63" fill="#ffffff" class="tw" style="animation-duration:2.9s;animation-delay:-2.3s"/><circle cx="707.6" cy="84.9" r="0.60" fill="#ffffff" class="tw" style="animation-duration:4.2s;animation-delay:-2.0s"/><circle cx="47.7" cy="189.4" r="1.03" fill="#ffffff" class="tw" style="animation-duration:3.7s;animation-delay:-3.7s"/><circle cx="302.8" cy="67.0" r="0.86" fill="#F472B6" class="tw" style="animation-duration:4.3s;animation-delay:-4.7s"/><circle cx="415.5" cy="16.8" r="0.85" fill="#ffffff" class="tw" style="animation-duration:4.7s;animation-delay:-0.1s"/><circle cx="636.3" cy="220.2" r="0.51" fill="#ffffff" class="tw" style="animation-duration:5.4s;animation-delay:-1.1s"/><circle cx="533.1" cy="151.6" r="0.67" fill="#ffffff" class="tw" style="animation-duration:5.6s;animation-delay:-0.1s"/><circle cx="664.3" cy="138.5" r="0.89" fill="#ffffff" class="tw" style="animation-duration:5.2s;animation-delay:-2.9s"/><circle cx="590.1" cy="283.2" r="0.68" fill="#F472B6" class="tw" style="animation-duration:3.6s;animation-delay:-0.3s"/><circle cx="177.3" cy="82.4" r="0.82" fill="#ffffff" class="tw" style="animation-duration:4.9s;animation-delay:-2.0s"/><circle cx="866.4" cy="100.7" r="0.79" fill="#ffffff" class="tw" style="animation-duration:2.4s;animation-delay:-1.7s"/><circle cx="511.4" cy="74.4" r="0.64" fill="#ffffff" class="tw" style="animation-duration:2.7s;animation-delay:-4.4s"/><circle cx="880.2" cy="209.7" r="1.02" fill="#ffffff" class="tw" style="animation-duration:4.1s;animation-delay:-1.5s"/><circle cx="355.8" cy="50.2" r="0.53" fill="#ffffff" class="tw" style="animation-duration:3.9s;animation-delay:-3.0s"/><circle cx="37.9" cy="278.3" r="0.86" fill="#ffffff" class="tw" style="animation-duration:5.3s;animation-delay:-3.0s"/><circle cx="694.0" cy="273.4" r="0.51" fill="#ffffff" class="tw" style="animation-duration:4.1s;animation-delay:-3.9s"/><circle cx="793.7" cy="73.3" r="0.77" fill="#ffffff" class="tw" style="animation-duration:4.6s;animation-delay:-3.5s"/><circle cx="264.2" cy="246.7" r="0.92" fill="#ffffff" class="tw" style="animation-duration:4.5s;animation-delay:-4.5s"/>
+<text x="44" y="46" font-size="12" letter-spacing="4" fill="#22D3EE">◆ MISSION CONTROL // PILOT TELEMETRY</text>
+
+<g class="fade" style="animation-delay:.1s">
+  <circle cx="162" cy="128" r="70" fill="none" stroke="#22D3EE" stroke-dasharray="4 8" opacity=".55">
+    <animateTransform attributeName="transform" type="rotate" from="0 162 128" to="360 162 128" dur="26s" repeatCount="indefinite"/>
+  </circle>
+  <polygon points="162.0,72.0 210.5,100.0 210.5,156.0 162.0,184.0 113.5,156.0 113.5,100.0" fill="#1B1F4B" stroke="#8B5CF6" stroke-width="3" filter="url(#glow)"/>
+  <text x="162" y="114" text-anchor="middle" class="lbl">LEVEL</text>
+  <text x="162" y="154" text-anchor="middle" font-size="44" font-weight="800" fill="#E2E8F0">13</text>
+  <text x="162" y="228" text-anchor="middle" font-size="16" letter-spacing="4" fill="#FBBF24">NAVIGATOR</text>
+</g>
+<text x="44" y="262" class="lbl">XP  380 / 392</text>
+<rect x="44" y="270" width="236" height="12" rx="6" fill="#1B1F4B" stroke="#2A2F6B"/>
+<rect x="44" y="270" width="0" height="12" rx="6" fill="#34D399" filter="url(#glow)">
+  <animate attributeName="width" from="0" to="183.6" dur="1.6s" begin=".5s" fill="freeze"/>
+</rect>
+
+
+<g class="fade" style="animation-delay:0.20s">
+  <rect x="336" y="68" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#22D3EE" stroke-opacity=".45"/>
+  <rect x="336" y="82" width="3" height="58" rx="1.5" fill="#22D3EE"/>
+  <text x="356" y="100" class="lbl">COMMITS · 12MO</text>
+  <text x="356" y="134" font-size="30" font-weight="700" fill="#22D3EE">11</text>
+</g>
+<g class="fade" style="animation-delay:0.32s">
+  <rect x="520" y="68" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#8B5CF6" stroke-opacity=".45"/>
+  <rect x="520" y="82" width="3" height="58" rx="1.5" fill="#8B5CF6"/>
+  <text x="540" y="100" class="lbl">PULL REQUESTS</text>
+  <text x="540" y="134" font-size="30" font-weight="700" fill="#8B5CF6">3</text>
+</g>
+<g class="fade" style="animation-delay:0.44s">
+  <rect x="704" y="68" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#FBBF24" stroke-opacity=".45"/>
+  <rect x="704" y="82" width="3" height="58" rx="1.5" fill="#FBBF24"/>
+  <text x="724" y="100" class="lbl">STARS EARNED</text>
+  <text x="724" y="134" font-size="30" font-weight="700" fill="#FBBF24">5</text>
+</g>
+<g class="fade" style="animation-delay:0.56s">
+  <rect x="336" y="166" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#34D399" stroke-opacity=".45"/>
+  <rect x="336" y="180" width="3" height="58" rx="1.5" fill="#34D399"/>
+  <text x="356" y="198" class="lbl">REPOSITORIES</text>
+  <text x="356" y="232" font-size="30" font-weight="700" fill="#34D399">28</text>
+</g>
+<g class="fade" style="animation-delay:0.68s">
+  <rect x="520" y="166" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#F472B6" stroke-opacity=".45"/>
+  <rect x="520" y="180" width="3" height="58" rx="1.5" fill="#F472B6"/>
+  <text x="540" y="198" class="lbl">FOLLOWERS</text>
+  <text x="540" y="232" font-size="30" font-weight="700" fill="#F472B6">4</text>
+</g>
+<g class="fade" style="animation-delay:0.80s">
+  <rect x="704" y="166" width="172" height="86" rx="10" fill="#1B1F4B" stroke="#60A5FA" stroke-opacity=".45"/>
+  <rect x="704" y="180" width="3" height="58" rx="1.5" fill="#60A5FA"/>
+  <text x="724" y="198" class="lbl">ISSUES OPENED</text>
+  <text x="724" y="232" font-size="30" font-weight="700" fill="#60A5FA">1</text>
+</g>
+
+<line x1="336" y1="254" x2="856" y2="254" stroke="#2A2F6B"/>
+<g><text x="336" y="276" class="lbl">CURRENT STREAK</text><text x="336" y="304" font-size="22" font-weight="700" fill="#FBBF24">3 DAYS</text></g><g><text x="510" y="276" class="lbl">LONGEST STREAK</text><text x="510" y="304" font-size="22" font-weight="700" fill="#F472B6">3 DAYS</text></g><g><text x="684" y="276" class="lbl">ACTIVE DAYS</text><text x="684" y="304" font-size="22" font-weight="700" fill="#22D3EE">42/367</text></g>
+<text x="856" y="46" text-anchor="end" font-size="10" letter-spacing="2" fill="#8B93C7">SYNC 2026-12-01</text>
+</svg>
