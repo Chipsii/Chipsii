@@ -8,7 +8,7 @@
 
 <h2 align="center">Hi 👋, I'm Hasib (Chipsii)</h2>
 
-<sub align="center"><i>Fog's rolling in. Ship something before dawn.</i></sub>
+<p align="center"><sub><i>Fog's rolling in. Ship something before dawn.</i></sub></p>
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/Chipsii/Chipsii/output/hunt/journal.svg" alt="Hunter's Journal: junior software engineer learning LLMs and AI tools, open to collaborating, with a fun fact and contact email" width="100%" />
@@ -66,9 +66,11 @@
 
 ### 🕯️ Refuel the Lantern
 
-<div align="center">
-[![BuyMeACoffee](https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black)](https://www.buymeacoffee.com/chipsii)
-</div>
+<p align="center">
+  <a href="https://www.buymeacoffee.com/chipsii">
+    <img src="https://img.shields.io/badge/Buy%20Me%20a%20Coffee-ffdd00?style=for-the-badge&logo=buy-me-a-coffee&logoColor=black" alt="Buy Me a Coffee">
+  </a>
+</p>
 
 <div align="center">
   <img src="https://raw.githubusercontent.com/Chipsii/Chipsii/output/hunt/footer.svg" alt="Good hunt: a gothic skyline under a blood moon" width="100%" />
