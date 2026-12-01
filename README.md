@@ -64,7 +64,7 @@
   <img src="https://raw.githubusercontent.com/Chipsii/Chipsii/output/hunt/divider.svg" alt="" width="100%" />
 </div>
 
-### 🕯️ Refuel the Lantern
+<h3 align="center">🕯️ Refuel the Lantern</h3>
 
 <p align="center">
   <a href="https://www.buymeacoffee.com/chipsii">
