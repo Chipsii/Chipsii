@@ -8,7 +8,6 @@
  *   node scripts/generate.mjs --mock   # offline preview with fake data
  */
 import { mkdir, writeFile } from 'node:fs/promises';
-import { pathToFileURL } from 'node:url';
 
 /* ───────────────────────── CONFIG (edit me) ───────────────────────── */
 const USERNAME = process.env.GH_USERNAME || 'chipsii';
@@ -533,7 +532,7 @@ ${stars(50, W, 110, 77)}
 }
 
 /* ───────────────────────── MAIN ───────────────────────── */
-export async function loadData() {
+async function main() {
   let data;
   if (MOCK) {
     data = mock();
@@ -547,11 +546,7 @@ export async function loadData() {
     }
   }
   console.log(`Data source: ${data.source} · ${data.login} · ${data.repoCount} repos · ${data.langs.length} languages · ${data.total} contributions`);
-  return data;
-}
 
-async function main() {
-  const data = await loadData();
   await mkdir(OUT, { recursive: true });
   const files = {
     'header.svg': header(data),
@@ -566,12 +561,7 @@ async function main() {
   }
 }
 
-export { streaks, pilot, fmt, esc, rng };
-
-// Only run when executed directly (the hunt theme imports this file for its data layer).
-if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  main().catch((e) => {
-    console.error(e);
-    process.exit(1);
-  });
-}
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
