@@ -1,18 +1,20 @@
-name: Refresh space profile
+name: Refresh hunt profile
 
 on:
   schedule:
-    - cron: '0 */6 * * *' # every 6 hours
-  workflow_dispatch: # manual "Run workflow" button
+    - cron: '17 */6 * * *' # every 6 hours
+  workflow_dispatch: {} # "Run workflow" button
   push:
     branches: [main]
-    paths: ['scripts/**']
+    paths:
+      - 'scripts/**'
+      - '.github/workflows/update.yml'
 
 permissions:
   contents: write
 
 concurrency:
-  group: space-profile
+  group: hunt-refresh
   cancel-in-progress: true
 
 jobs:
@@ -25,19 +27,22 @@ jobs:
         with:
           node-version: 20
 
-      - name: Generate SVGs from the GitHub API (space + hunt themes)
-        run: |
-          node scripts/generate.mjs
-          node scripts/generate-hunt.mjs
+      # Pulls your real numbers from the GitHub API and draws the SVGs into dist/hunt.
+      # Uses your GH_PAT secret if you added one (private contributions), otherwise the built-in token.
+      - name: Generate SVGs
         env:
-          GH_USERNAME: chipsii
-          # Optional: add a classic PAT (scope: read:user) as repo secret GH_PAT
-          # to include private-contribution counts. Falls back to the built-in token.
-          GITHUB_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          GH_USER: ${{ github.repository_owner }}
+          GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
+          OUT: dist
+        run: node scripts/generate-hunt.mjs
 
-      - name: Commit changes
+      # The SVGs live on a separate "output" branch so main stays clean (README, scripts, workflow only).
+      - name: Publish to the output branch
         run: |
+          cd dist
+          git init -q -b output
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets
-          git diff --cached --quiet || (git commit -m "chore: refresh space data" && git push)
+          git add -A
+          git commit -q -m "chore: refresh hunt assets"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" output
