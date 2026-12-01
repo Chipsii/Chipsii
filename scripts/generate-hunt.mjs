@@ -1,481 +1,520 @@
-// Bloodborne-flavoured animated profile SVGs, built from real GitHub API data.
-//   node scripts/generate-hunt.mjs            (needs GH_TOKEN for full stats)
-//   MOCK=1 node scripts/generate-hunt.mjs     (fake data, layout testing only)
-// Output goes to $OUT/hunt (default: ./dist/hunt).
+#!/usr/bin/env node
+/**
+ * "The Hunt" — gothic blood-moon variant of the profile generator.
+ * Same GitHub data as generate.mjs, different look: blood moon, lightning, fog, bats, embers.
+ * All artwork is original (no game characters, logos or assets).
+ *
+ *   node scripts/generate-hunt.mjs          # live data  -> assets/hunt/
+ *   node scripts/generate-hunt.mjs --mock   # offline preview
+ */
+import { mkdir, writeFile } from 'node:fs/promises';
+import { loadData, streaks, pilot, fmt, esc, rng } from './generate.mjs';
 
-import { mkdirSync, writeFileSync } from 'node:fs';
-import { join } from 'node:path';
-import { loadData, hunter } from './lib/data.mjs';
-import { Scene, C, FONT_SERIF, esc, rng } from './lib/svg.mjs';
-
-// ───────────────────────── config (edit me) ─────────────────────────
-const CFG = {
-  NAME: process.env.DISPLAY_NAME || 'HASIB',
-  HANDLE: 'CHIPSII',
-  ROLE: 'SOFTWARE ENGINEER',
-  TAGLINES: [
-    'Software engineer  ·  Laravel  ·  PHP  ·  Vue  ·  React',
-    'Learning LLMs and AI tooling by lantern light',
-    'Looking for worthy allies. Let us build something.',
-  ],
-  EXCLUDE_LANGS: [], // e.g. ['HTML', 'CSS']
-  MAX_LANGS: 6,
-  FOOTER_LINE: 'Thank you for visiting, hunter.',
-};
-const OUT = join(process.env.OUT || 'dist', 'hunt');
-
-const W = 1000;
-const SERIF = `font-family="${FONT_SERIF}"`;
-const LANG_COLORS = ['#e11d2e', '#ff7a1a', '#d9a441', '#e8dcc8', '#9a6bc0', '#4f86b8', '#7a1d12', '#6f7b96'];
-
-// ───────────────────────── shared pieces ─────────────────────────
-
-// One-shot animation that plays once on load, then holds the final value.
-// The element carries the FINAL value as its base attribute (so viewers without SMIL see the finished state);
-// the animation starts at t=0 from `from`, waits `delay` seconds, then eases to `to` over `dur`.
-function once(attr, from, to, delay = 0.1, dur = 1.5) {
-  const total = +(delay + dur).toFixed(2);
-  if (delay <= 0.001) return `<animate attributeName="${attr}" dur="${dur}s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .7 .3 1" values="${from};${to}"/>`;
-  const d = +(delay / total).toFixed(4);
-  return `<animate attributeName="${attr}" dur="${total}s" fill="freeze" calcMode="spline" keyTimes="0;${d};1" keySplines="0 0 1 1;.2 .7 .3 1" values="${from};${from};${to}"/>`;
-}
-function sectionTitle(s, text, y = 34) {
-  const cx = W / 2;
-  const tw = text.length * 21 + 60; // letter-spacing 7 + glyphs, kept generous so ornaments clear the text
-  s.add(
-    `<text x="${cx}" y="${y}" text-anchor="middle" ${SERIF} font-size="21" font-weight="700" letter-spacing="7" fill="${C.gold}">${esc(text)}</text>` +
-      `<g stroke="${C.gold}" stroke-opacity=".55" stroke-width="1"><line x1="40" y1="${y - 7}" x2="${cx - tw / 2}" y2="${y - 7}"/><line x1="${cx + tw / 2}" y1="${y - 7}" x2="960" y2="${y - 7}"/></g>` +
-      `<g fill="${C.bloodHi}" class="pl"><path d="M${cx - tw / 2 - 12},${y - 7}l5,-5l5,5l-5,5z"/><path d="M${cx + tw / 2 + 2},${y - 7}l5,-5l5,5l-5,5z"/></g>`
-  );
-}
-
-function atmosphere(s, { ash = 24, embers = 10, fog = 0.16, seed = 1, h = s.h } = {}) {
-  if (fog) s.fog(0, h * 0.35, s.w, h * 0.65, { layers: 3, seed: seed + 1, opacity: fog });
-  s.ash(0, 0, s.w, h, { count: ash, seed: seed + 2, dir: 'down' });
-  if (embers) s.ash(0, 0, s.w, h, { count: embers, seed: seed + 3, dir: 'up', embers: true });
-}
-
-// ───────────────────────── header ─────────────────────────
-function header() {
-  const H = 300;
-  const s = new Scene(W, H);
-  s.background([[0, '#040307'], [0.55, '#12070f'], [1, '#2a0a12']]);
-  s.stars(70, 4, 170);
-  s.moon(805, 108, 72);
-  s.clouds(30, 120, { count: 4, seed: 11 });
-  s.lightning(585, 0, 215, { seed: 3, dur: 11, delay: 3.5 });
-  s.lightning(945, 0, 190, { seed: 9, dur: 17, delay: 9, flash: 0.16 });
-
-  const keepTextClear = (x) => (x < 640 ? { h: 46, needle: 20 } : { h: 96, needle: 52 });
-  s.skyline({ base: H, seed: 12, color: '#1a0a17', hMin: 40, hMax: 96, needleMax: 52, windows: 0, maxAt: keepTextClear, opacity: 0.95 });
-  s.fog(0, 205, W, 95, { layers: 4, seed: 2, opacity: 0.2 });
-  const near = (x) => (x < 640 ? { h: 44, needle: 18 } : { h: 76, needle: 46 });
-  const lights = s.skyline({ base: H, seed: 27, color: C.night, hMin: 22, hMax: 62, needleMax: 40, windows: 0.5, maxAt: near });
-  s.cathedral(800, H, 190, 128);
-  s.windowsLit(lights, 31);
-  for (const lx of [70, 345, 620, 935]) s.lamp(lx, H, 34);
-
-  s.crows(2, { yMin: 25, yMax: 110, seed: 21 });
-  s.bats(5, { yMin: 30, yMax: 170, seed: 8 });
-  s.fog(0, 230, W, 70, { layers: 3, seed: 7, opacity: 0.17 });
-  s.ash(0, 0, W, H, { count: 26, seed: 14, dir: 'down' });
-  s.ash(0, 0, W, H, { count: 14, seed: 15, dir: 'up', embers: true });
-
-  // Title: typed in with a clip that grows in steps. The name is forced to a fixed width
-  // with textLength so the reveal lines up no matter which font the viewer has.
-  const name = CFG.NAME.toUpperCase();
-  const fs = 86;
-  const tx = 62;
-  const textLen = Math.round(name.length * fs * 0.74);
-  const cycle = 30, tStart = 0.9, step = 0.22;
-  const n = name.length;
-  const full = textLen + 12;
-  const times = [0], widths = [0];
-  for (let i = 1; i <= n; i++) {
-    times.push((tStart + (i - 1) * step) / cycle);
-    widths.push(Math.round((i / n) * textLen) + (i === n ? 12 : 0));
-  }
-  times.push(1);
-  widths.push(full);
-  const kt = times.map((t) => Math.round(t * 10000) / 10000).join(';');
-  const cx = widths.map((w) => tx - 4 + w);
-  s.def(
-    `<clipPath id="typeclip"><rect x="${tx - 6}" y="36" width="${full}" height="112"><animate attributeName="width" dur="${cycle}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${kt}" values="${widths.join(';')}"/></rect></clipPath>` +
-      `<filter id="glow" x="-20%" y="-40%" width="140%" height="180%"><feGaussianBlur stdDeviation="7"/></filter>` +
-      `<linearGradient id="nameg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff4e2"/><stop offset=".6" stop-color="#e8dcc8"/><stop offset="1" stop-color="#c9a98a"/></linearGradient>`
-  );
-  s.add(
-    `<g clip-path="url(#typeclip)">` +
-      `<text x="${tx}" y="128" ${SERIF} font-size="${fs}" font-weight="700" textLength="${textLen}" lengthAdjust="spacingAndGlyphs" fill="${C.bloodHi}" filter="url(#glow)" class="pl" style="animation-duration:4s">${esc(name)}</text>` +
-      `<text x="${tx}" y="128" ${SERIF} font-size="${fs}" font-weight="700" textLength="${textLen}" lengthAdjust="spacingAndGlyphs" fill="url(#nameg)" stroke="#3a0a10" stroke-width="1.2" paint-order="stroke">${esc(name)}</text>` +
-      `</g>` +
-      `<rect class="bl" y="52" width="5" height="82" fill="${C.bloodHi}" x="${cx[cx.length - 2]}"><animate attributeName="x" dur="${cycle}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${kt}" values="${cx.join(';')}"/></rect>`
-  );
-
-  s.add(
-    `<text x="${tx + 2}" y="166" ${SERIF} font-size="15" letter-spacing="6" fill="${C.gold}">${esc(CFG.HANDLE)}  ·  ${esc(CFG.ROLE)}</text>` +
-      `<line x1="${tx + 2}" y1="177" x2="${tx + 380}" y2="177" stroke="${C.bloodHi}" stroke-opacity=".6" stroke-width="1"/>` +
-      `<rect x="${tx + 2}" y="175" width="60" height="4" fill="${C.goldHi}" opacity=".9"><animate attributeName="x" dur="4.5s" repeatCount="indefinite" values="${tx};${tx + 330};${tx}"/></rect>`
-  );
-
-  const taglineCss =
-    '@keyframes tl{0%{opacity:0;transform:translateY(9px)}3.5%{opacity:1;transform:translateY(0)}29%{opacity:1;transform:translateY(0)}33.3%{opacity:0;transform:translateY(-7px)}100%{opacity:0}}';
-  s.style(taglineCss);
-  const per = 5;
-  CFG.TAGLINES.forEach((t, i) => {
-    s.add(
-      `<text x="${tx + 2}" y="208" ${SERIF} font-size="19" font-style="italic" fill="#d6c3a8" opacity="${i === 0 ? 1 : 0}" style="animation:tl ${per * CFG.TAGLINES.length}s ease-in-out infinite;animation-delay:${i * per}s;animation-fill-mode:backwards">${esc(t)}</text>`
-    );
-  });
-
-  s.vignette();
-  return s.toString(`${CFG.NAME} (${CFG.HANDLE})`, 'Animated gothic night sky with a blood moon, lightning, bats and a typed title.');
-}
-
-// ───────────────────────── divider ─────────────────────────
-function divider() {
-  const s = new Scene(W, 44);
-  const g = s.id('dg'), glint = s.id('gl');
-  s.def(
-    `<linearGradient id="${g}" x1="0" x2="1"><stop offset="0" stop-color="${C.blood}" stop-opacity="0"/><stop offset=".5" stop-color="${C.blood}"/><stop offset="1" stop-color="${C.blood}" stop-opacity="0"/></linearGradient>` +
-      `<linearGradient id="${glint}" x1="0" x2="1"><stop offset="0" stop-color="${C.goldHi}" stop-opacity="0"/><stop offset=".5" stop-color="${C.goldHi}"/><stop offset="1" stop-color="${C.goldHi}" stop-opacity="0"/></linearGradient>`
-  );
-  s.add(
-    `<rect x="40" y="21" width="920" height="2" fill="url(#${g})"/>` +
-      `<rect y="20" width="140" height="4" fill="url(#${glint})" opacity=".85"><animate attributeName="x" dur="6s" repeatCount="indefinite" values="-140;1000"/></rect>` +
-      `<g transform="translate(500,22)"><g><path d="M0,-11L11,0L0,11L-11,0Z" fill="${C.night}" stroke="${C.gold}" stroke-width="1.4"/><animateTransform attributeName="transform" type="rotate" from="0" to="360" dur="18s" repeatCount="indefinite"/></g>` +
-      `<path class="pl" d="M0,-5L5,0L0,5L-5,0Z" fill="${C.bloodHi}"/>` +
-      `<path class="pl" d="M-34,0l5,-4l5,4l-5,4z M24,0l5,-4l5,4l-5,4z" fill="${C.gold}" style="animation-delay:-1.2s"/></g>`
-  );
-  s.ash(0, 0, W, 44, { count: 6, seed: 3, dir: 'up', embers: true });
-  return s.toString('Divider', 'Animated ornamental divider');
-}
-
-// ───────────────────────── icons (28x28 box) ─────────────────────────
-const ICON = {
-  drop: () => `<path d="M14,2C14,2 5,12 5,18a9,9 0 0 0 18,0C23,12 14,2 14,2Z" fill="${C.bloodHi}"/><path d="M10,17a4,4 0 0 0 4,5" fill="none" stroke="#ffb3a8" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>`,
-  blades: () => `<g stroke="${C.gold}" stroke-width="2.4" stroke-linecap="round"><line x1="6" y1="6" x2="22" y2="22"/><line x1="22" y1="6" x2="6" y2="22"/></g><g fill="${C.bloodHi}"><circle cx="5" cy="5" r="2.4"/><circle cx="23" cy="5" r="2.4"/></g>`,
-  eye: () => `<path d="M1,14Q14,1 27,14Q14,27 1,14Z" fill="none" stroke="${C.gold}" stroke-width="2"/><circle class="pl fb" cx="14" cy="14" r="5" fill="${C.bloodHi}"/><circle cx="14" cy="14" r="2" fill="${C.night}"/>`,
-  gear: () => `<g><circle cx="14" cy="14" r="9" fill="none" stroke="${C.gold}" stroke-width="5" stroke-dasharray="3.5 3.5"/><circle cx="14" cy="14" r="6" fill="none" stroke="${C.gold}" stroke-width="2"/><animateTransform attributeName="transform" type="rotate" from="0 14 14" to="360 14 14" dur="14s" repeatCount="indefinite"/></g>`,
-  lantern: () => `<path d="M9,6Q14,-2 19,6" fill="none" stroke="${C.gold}" stroke-width="1.8"/><rect x="8" y="6" width="12" height="17" rx="2" fill="none" stroke="${C.gold}" stroke-width="2"/><path class="fl" d="M14,10Q18,15 14,21Q10,15 14,10Z" fill="#ffb347"/><line x1="7" y1="25" x2="21" y2="25" stroke="${C.gold}" stroke-width="2.4" stroke-linecap="round"/>`,
-  moon: () => `<path d="M18,3A11,11 0 1 0 25,19A9,9 0 1 1 18,3Z" fill="${C.goldHi}"/>`,
-  flame: () => `<path class="fl fb" d="M14,1C16,8 23,10 23,18a9,9 0 0 1 -18,0C5,13 10,12 10,7C12,9 13,6 14,1Z" fill="${C.ember}"/><path class="fl fb" d="M14,12C15,16 19,17 19,21a5,5 0 0 1 -10,0C9,18 13,17 14,12Z" fill="#ffd27a" style="animation-duration:1.7s"/>`,
-  star: () => `<path class="pl" d="M14,1L17.5,10.5L27,14L17.5,17.5L14,27L10.5,17.5L1,14L10.5,10.5Z" fill="${C.goldHi}"/>`,
-};
-
-// ───────────────────────── stats ─────────────────────────
-function tile(s, { x, y, w, h, title, label, value, icon, idx, decimals = 0, suffix = '' }) {
-  const clip = s.id('tcl');
-  s.def(`<clipPath id="${clip}"><rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5"/></clipPath>`);
-  s.add(
-    `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="5" fill="url(#tileg)" stroke="${C.bloodDeep}" stroke-width="1.3"/>` +
-      `<rect class="pl" x="${x + 1.5}" y="${y + 1.5}" width="${w - 3}" height="${h - 3}" rx="4" fill="none" stroke="${C.bloodHi}" stroke-opacity=".55" stroke-width="1" style="animation-delay:-${(idx * 0.7).toFixed(1)}s"/>`
-  );
-  s.clipped(clip, () => {
-    s.fog(x, y + h * 0.3, w, h * 0.7, { layers: 2, seed: 40 + idx, opacity: 0.2 });
-    s.ash(x, y, w, h, { count: 9, seed: 60 + idx, dir: 'down' });
-    s.ash(x, y, w, h, { count: 4, seed: 80 + idx, dir: 'up', embers: true });
-  });
-  s.add(`<g fill="${C.gold}"><path d="M${x + 5},${y + 12}l4,-4l-4,-4l-4,4z"/><path d="M${x + w - 5},${y + h - 4}l4,-4l-4,-4l-4,4z" opacity=".6"/></g>`);
-  s.add(`<text x="${x + 24}" y="${y + 32}" ${SERIF} font-size="13" font-weight="700" letter-spacing="3.2" fill="${C.gold}">${esc(title.toUpperCase())}</text>`);
-  s.add(`<g transform="translate(${x + w - 58},${y + 14}) scale(1.45)">${ICON[icon]()}</g>`);
-  s.countUp(x + 24, y + h - 40, value, {
-    decimals,
-    suffix,
-    start: 0.1 + idx * 0.06,
-    attrs: `${SERIF} font-size="46" font-weight="700" fill="#f4e9d6"`,
-  });
-  s.add(`<text x="${x + 24}" y="${y + h - 14}" ${SERIF} font-size="12.5" letter-spacing="1.2" fill="${C.dim}">${esc(label)}</text>`);
-}
-
-function stats(d, hero) {
-  const H = 650;
-  const s = new Scene(W, H);
-  s.background([[0, '#06040a'], [1, '#14070e']]);
-  s.def(`<linearGradient id="tileg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#16090f"/><stop offset="1" stop-color="#0b0509"/></linearGradient>`);
-  s.stars(26, 6, H);
-  sectionTitle(s, "HUNTER'S RECORD");
-
-  // level card
-  const cy = 132;
-  s.add(`<rect x="30" y="58" width="940" height="152" rx="6" fill="url(#tileg)" stroke="${C.bloodDeep}" stroke-width="1.3"/>`);
-  s.add(
-    `<g>` +
-      `<circle cx="122" cy="${cy}" r="54" fill="none" stroke="${C.gold}" stroke-width="3" stroke-dasharray="2 9" stroke-linecap="round"/>` +
-      `<animateTransform attributeName="transform" type="rotate" from="0 122 ${cy}" to="360 122 ${cy}" dur="22s" repeatCount="indefinite"/></g>` +
-      `<g><circle cx="122" cy="${cy}" r="62" fill="none" stroke="${C.bloodHi}" stroke-opacity=".7" stroke-width="1.4" stroke-dasharray="26 14 4 14"/>` +
-      `<animateTransform attributeName="transform" type="rotate" from="360 122 ${cy}" to="0 122 ${cy}" dur="34s" repeatCount="indefinite"/></g>` +
-      `<circle class="pl" cx="122" cy="${cy}" r="44" fill="${C.bloodDeep}" fill-opacity=".35" stroke="${C.gold}" stroke-width="1.4"/>`
-  );
-  s.countUp(122, cy + 11, hero.level, { anchor: 'middle', start: 0.1, attrs: `${SERIF} font-size="36" font-weight="700" fill="#f4e9d6"` });
-  s.add(`<text x="122" y="${cy - 20}" text-anchor="middle" ${SERIF} font-size="10.5" letter-spacing="3" fill="${C.gold}">LEVEL</text>`);
-
-  const bx = 236, bw = 690, by = 112;
-  s.add(`<text x="${bx}" y="92" ${SERIF} font-size="24" font-weight="700" letter-spacing="3" fill="${C.bone}">${esc(CFG.NAME.toUpperCase())}</text>`);
-  s.add(`<text x="${bx + bw}" y="92" text-anchor="end" ${SERIF} font-size="13" letter-spacing="3" fill="${C.gold}">@${esc(d.login.toUpperCase())}</text>`);
-  const fillW = Math.max(6, Math.round(bw * hero.progress));
-  const clipb = s.id('hb');
-  s.def(
-    `<clipPath id="${clipb}"><rect x="${bx}" y="${by}" width="${bw}" height="24" rx="3"/></clipPath>` +
-      `<linearGradient id="hpg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ff4a52"/><stop offset=".5" stop-color="#b3121f"/><stop offset="1" stop-color="#6d0a14"/></linearGradient>` +
-      `<linearGradient id="shine" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".55"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`
-  );
-  s.add(
-    `<rect x="${bx - 3}" y="${by - 3}" width="${bw + 6}" height="30" rx="5" fill="#0a0407" stroke="${C.gold}" stroke-width="1.6"/>` +
-      `<g clip-path="url(#${clipb})"><rect x="${bx}" y="${by}" width="${bw}" height="24" fill="#220a10"/>` +
-      `<rect x="${bx}" y="${by}" width="${fillW}" height="24" fill="url(#hpg)">${once('width', 0, fillW, 0.1, 1.6)}</rect>` +
-      `<rect y="${by}" width="90" height="24" fill="url(#shine)" opacity=".7"><animate attributeName="x" dur="3.8s" repeatCount="indefinite" values="${bx - 90};${bx + bw}"/></rect></g>` +
-      `<g stroke="#000" stroke-opacity=".55">${Array.from({ length: 19 }, (_, i) => `<line x1="${bx + ((i + 1) * bw) / 20}" y1="${by}" x2="${bx + ((i + 1) * bw) / 20}" y2="${by + 24}"/>`).join('')}</g>`
-  );
-  s.add(`<text x="${bx}" y="164" ${SERIF} font-size="13.5" letter-spacing="1.5" fill="${C.dim}">${Math.round(hero.progress * 100)}% of the way to level ${hero.level + 1}</text>`);
-  s.add(`<text x="${bx + bw}" y="164" text-anchor="end" ${SERIF} font-size="13.5" letter-spacing="1.5" fill="${C.dim}">${hero.score.toLocaleString('en-US')} total echoes</text>`);
-  s.add(`<text x="${bx}" y="194" ${SERIF} font-size="11.5" font-style="italic" fill="#6c6478">Level and echoes follow a made-up formula applied to your real GitHub numbers.</text>`);
-
-  const cols = [30, 350, 670], tw = 300;
-  const row1 = [
-    { title: 'Blood Echoes', label: 'commits, last 12 months', value: d.commits, icon: 'drop' },
-    { title: 'Hunts Completed', label: 'pull requests', value: d.prs, icon: 'blades' },
-    { title: 'Insight', label: 'stars on your repos', value: d.stars, icon: 'eye' },
-  ];
-  const row2 = [
-    { title: 'Workshops', label: 'public repositories', value: d.repoCount, icon: 'gear' },
-    { title: 'Fellow Hunters', label: 'followers', value: d.followers, icon: 'lantern' },
-    { title: 'Omens Raised', label: 'issues opened', value: d.issues, icon: 'moon' },
-  ];
-  row1.forEach((t, i) => tile(s, { ...t, x: cols[i], y: 228, w: tw, h: 126, idx: i }));
-  row2.forEach((t, i) => tile(s, { ...t, x: cols[i], y: 372, w: tw, h: 126, idx: i + 3 }));
-  const row3 = [
-    { title: 'Unbroken Hunt', label: 'current streak, days', value: d.streak.current, icon: 'flame' },
-    { title: 'Longest Vigil', label: 'longest streak, days', value: d.streak.longest, icon: 'moon' },
-    { title: 'Nights Hunted', label: 'active days, last 12 months', value: d.streak.active, icon: 'star' },
-  ];
-  row3.forEach((t, i) => tile(s, { ...t, x: cols[i], y: 516, w: tw, h: 126, idx: i + 6 }));
-
-  if (!d.hasCalendar) {
-    s.add(`<text x="500" y="${H - 4}" text-anchor="middle" ${SERIF} font-size="11" fill="#8b6a6a">Limited data (no token). Run through the GitHub Action to unlock commits, PRs and streaks.</text>`);
-  }
-  s.ash(0, 0, W, H, { count: 22, seed: 5, dir: 'down' });
-  s.vignette(0.38);
-  return s.toString("Hunter's Record", `GitHub stats for ${d.login}, shown as an animated gothic status screen.`);
-}
-
-// ───────────────────────── hunter's journal ─────────────────────────
-const JOURNAL = [
-  { icon: 'gear', tag: 'CALLING', text: 'Junior software engineer, learning LLMs and AI tools' },
-  { icon: 'blades', tag: 'ALLIANCE', text: 'Looking to collaborate with fellow hunters' },
-  { icon: 'eye', tag: 'CURIOSITY', text: 'Drawn to anything tech, and to learning new things' },
-  { icon: 'star', tag: 'LORE', text: 'Boeing once used potatoes to test in-flight Wi-Fi' },
-  { icon: 'lantern', tag: 'SUMMONS', text: 'hasibfire24@gmail.com' },
+/* ───────────────────────── CONFIG (edit me) ───────────────────────── */
+const OUT = 'assets/hunt';
+const DISPLAY_NAME = null; // e.g. 'HASIB' — null uses your GitHub name/login
+const TAGLINES = [
+  'JUNIOR SOFTWARE ENGINEER',
+  'HUNTING BUGS BY MOONLIGHT',
+  'STUDYING THE ARCANE  //  LLMs & AI',
 ];
+const RANKS = ['WANDERER', 'APPRENTICE', 'HUNTER', 'VETERAN', 'ELDER HUNTER', 'LEGEND'];
+const TOP_LANGS = 6;
+const LOOP = 30; // seconds — counters and bars replay every LOOP seconds so they're seen whenever you scroll to them
 
-function journal() {
-  const rowH = 62, top = 66;
-  const H = top + JOURNAL.length * rowH + 22;
-  const s = new Scene(W, H);
-  s.background([[0, '#06040a'], [1, '#14070e']]);
-  s.def(`<linearGradient id="jrow" x1="0" x2="1"><stop offset="0" stop-color="#1c0a11"/><stop offset="1" stop-color="#0d0508"/></linearGradient>`);
-  s.stars(20, 31, H);
-  sectionTitle(s, "HUNTER'S JOURNAL");
-  atmosphere(s, { ash: 18, embers: 8, fog: 0.15, seed: 50 });
-  s.add(`<rect x="30" y="${top - 12}" width="940" height="${JOURNAL.length * rowH + 4}" rx="6" fill="none" stroke="${C.bloodDeep}" stroke-width="1.3"/>`);
-
-  JOURNAL.forEach((e, i) => {
-    const y = top + i * rowH;
-    const d = 0.15 + i * 0.28; // staggered one-time reveal
-    const last = i === JOURNAL.length - 1;
-    // each row fades in and slides in once, then stays put
-    s.add(
-      `<g>` +
-        `<animate attributeName="opacity" dur="${(d + 0.7).toFixed(2)}s" fill="freeze" calcMode="linear" keyTimes="0;${(d / (d + 0.7)).toFixed(4)};1" values="0;0;1"/>` +
-        `<animateTransform attributeName="transform" type="translate" dur="${(d + 0.7).toFixed(2)}s" fill="freeze" calcMode="linear" keyTimes="0;${(d / (d + 0.7)).toFixed(4)};1" values="-26 0;-26 0;0 0"/>` +
-        `<rect x="42" y="${y}" width="916" height="50" rx="5" fill="url(#jrow)" stroke="${C.bloodDeep}" stroke-width="1"/>` +
-        `<rect x="42" y="${y}" width="4" height="50" rx="2" fill="${C.bloodHi}" class="pl" style="animation-delay:-${(i * 0.6).toFixed(1)}s"/>` +
-        `<g transform="translate(66,${y + 11}) scale(1.05)">${ICON[e.icon]()}</g>` +
-        `<text x="116" y="${y + 21}" ${SERIF} font-size="11.5" font-weight="700" letter-spacing="3.4" fill="${C.gold}">${e.tag}</text>` +
-        `<text x="116" y="${y + 41}" ${SERIF} font-size="18" font-style="italic" fill="${last ? C.goldHi : '#e6d8c0'}">${esc(e.text)}</text>` +
-        `<path d="M944,${y + 25}l5,-5l5,5l-5,5z" fill="${C.gold}" opacity=".6"/>` +
-        `</g>`
-    );
-  });
-  s.vignette();
-  return s.toString("Hunter's Journal", 'A short animated journal: role, interests, a fun fact and contact email.');
-}
-
-// ───────────────────────── arsenal (languages) ─────────────────────────
-function arsenal(d) {
-  const langs = d.langs.slice(0, CFG.MAX_LANGS);
-  const rows = Math.max(langs.length, 1);
-  const H = 120 + rows * 50 + 18;
-  const s = new Scene(W, H);
-  s.background([[0, '#06040a'], [1, '#14070e']]);
-  s.def(`<filter id="bar-glow" x="-10%" y="-120%" width="120%" height="340%"><feGaussianBlur stdDeviation="4"/></filter>`);
-  s.stars(18, 9, H);
-  sectionTitle(s, 'ARSENAL');
-  atmosphere(s, { ash: 22, embers: 12, fog: 0.15, seed: 20 });
-
-  if (!langs.length) {
-    s.add(`<text x="500" y="${H / 2}" text-anchor="middle" ${SERIF} font-size="16" fill="${C.dim}">No language data yet.</text>`);
-    return s.toString('Arsenal', 'Languages');
-  }
-  const sx = 40, sw = 920, sy = 62;
-  s.add(`<rect x="${sx - 2}" y="${sy - 2}" width="${sw + 4}" height="18" rx="4" fill="#0a0407" stroke="${C.gold}" stroke-opacity=".7"/>`);
-  const clips = s.id('sc');
-  s.def(`<clipPath id="${clips}"><rect x="${sx}" y="${sy}" width="${sw}" height="14" rx="3"/></clipPath>`);
-  let acc = 0, segs = '';
-  const used = langs.reduce((a, l) => a + l.pct, 0);
-  const all = [...langs, ...(used < 99.5 ? [{ name: 'Other', pct: 100 - used }] : [])];
-  all.forEach((l, i) => {
-    const wSeg = (l.pct / 100) * sw;
-    segs += `<rect x="${(sx + acc).toFixed(1)}" y="${sy}" width="${wSeg.toFixed(1)}" height="14" fill="${l.name === 'Other' ? '#3a3342' : LANG_COLORS[i % LANG_COLORS.length]}">${once('opacity', 0, 1, i * 0.08, 0.9)}</rect>`;
-    acc += wSeg;
-  });
-  s.add(`<g clip-path="url(#${clips})">${segs}<rect y="${sy}" width="70" height="14" fill="url(#sweep)" opacity=".5"><animate attributeName="x" dur="5s" repeatCount="indefinite" values="${sx - 70};${sx + sw}"/></rect></g>`);
-  s.def(`<linearGradient id="sweep" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff" stop-opacity=".8"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>`);
-
-  langs.forEach((l, i) => {
-    const y = 108 + i * 50;
-    const col = LANG_COLORS[i % LANG_COLORS.length];
-    const bx = 215, bw = 640, bh = 14;
-    const fw = Math.max(5, Math.round((l.pct / 100) * bw));
-    const beg = (0.1 + i * 0.1).toFixed(2);
-    const anim = (attr, to, from = 0) => once(attr, from, to, Number(beg), 1.5);
-    s.add(
-      `<path d="M40,${y + 9}l6,-6l6,6l-6,6z" fill="${col}" class="pl" style="animation-delay:-${i * 0.5}s"/>` +
-        `<text x="64" y="${y + 14}" ${SERIF} font-size="18" font-weight="700" letter-spacing="1.2" fill="${C.bone}">${esc(l.name)}</text>` +
-        `<rect x="${bx}" y="${y}" width="${bw}" height="${bh}" rx="7" fill="#12080d" stroke="#3a0f18" stroke-width="1.2"/>` +
-        `<rect x="${bx}" y="${y}" width="${fw}" height="${bh}" rx="7" fill="${col}" opacity=".55" filter="url(#bar-glow)" class="pl" style="animation-duration:3s">${anim('width', fw)}</rect>` +
-        `<rect x="${bx}" y="${y}" width="${fw}" height="${bh}" rx="7" fill="${col}">${anim('width', fw)}</rect>` +
-        `<rect x="${bx}" y="${y + 2}" width="${fw}" height="3.5" rx="2" fill="#fff" opacity=".3">${anim('width', fw)}</rect>` +
-        `<circle class="fl" cx="${bx + fw}" cy="${y + bh / 2}" r="5.5" fill="#fff4d6">${anim('cx', bx + fw, bx)}</circle>`
-    );
-    s.countUp(965, y + 15, l.pct, { decimals: 1, suffix: '%', anchor: 'end', start: Number(beg) + 0.1, attrs: `${SERIF} font-size="17" font-weight="700" fill="${C.goldHi}"` });
-  });
-  s.vignette();
-  return s.toString('Arsenal', `Top languages for ${d.login}, drawn as glowing weapon bars.`);
-}
-
-// ───────────────────────── nights hunted (contribution calendar) ─────────────────────────
-function nights(d) {
-  const H = 286;
-  const s = new Scene(W, H);
-  s.background([[0, '#06040a'], [1, '#14070e']]);
-  s.stars(22, 12, H);
-  sectionTitle(s, 'NIGHTS HUNTED');
-  atmosphere(s, { ash: 18, embers: 6, fog: 0.14, seed: 30 });
-
-  if (!d.days.length) {
-    s.add(`<text x="500" y="${H / 2}" text-anchor="middle" ${SERIF} font-size="16" fill="${C.dim}">Contribution calendar needs a token. It fills in when the GitHub Action runs.</text>`);
-    return s.toString('Nights Hunted', 'Contribution calendar');
-  }
-  const x0 = 78, y0 = 96, p = 16.5;
-  const first = new Date(d.days[0].date + 'T00:00:00Z');
-  const offset = first.getUTCDay();
-  const nz = d.days.map((x) => x.count).filter((c) => c > 0).sort((a, b) => a - b);
-  const q = (f) => nz[Math.min(nz.length - 1, Math.floor(nz.length * f))] || 1;
-  const th = [q(0.25), q(0.5), q(0.75)];
-  const level = (c) => (c === 0 ? 0 : c <= th[0] ? 1 : c <= th[1] ? 2 : c <= th[2] ? 3 : 4);
-  const COL = ['#2a1519', '#7a1d12', '#c2261f', C.ember, '#ffd27a'];
-  const RAD = [1.7, 3, 4.3, 5.5, 6.7];
-  s.style('@keyframes fk{0%,100%{opacity:.5;transform:scale(.8)}50%{opacity:1;transform:scale(1.14)}}.fk{animation:fk 3.6s ease-in-out infinite;transform-box:fill-box;transform-origin:center}');
-  s.style('@keyframes spk{0%{transform:translate(0,0);opacity:0}14%{opacity:1}100%{transform:translate(7px,-50px);opacity:0}}');
-  const r = rng(77);
-  let cells = '', glows = '', sparks = '', months = '';
-  let lastMonth = -1, lastX = -99;
-  const hot = [];
-  d.days.forEach((day, i) => {
-    const col = Math.floor((i + offset) / 7), row = (i + offset) % 7;
-    const cx = x0 + col * p, cy = y0 + row * p;
-    const lv = level(day.count);
-    if (lv === 0) {
-      cells += `<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${RAD[0]}" fill="${COL[0]}"/>`;
-    } else {
-      const rr = RAD[lv];
-      const delay = -((col * 0.13 + r() * 0.5) % 3.6);
-      cells += `<path class="fk" d="M${cx.toFixed(1)},${(cy - rr).toFixed(1)}L${(cx + rr).toFixed(1)},${cy.toFixed(1)}L${cx.toFixed(1)},${(cy + rr).toFixed(1)}L${(cx - rr).toFixed(1)},${cy.toFixed(1)}Z" fill="${COL[lv]}" style="animation-delay:${delay.toFixed(2)}s"/>`;
-      if (lv >= 3) glows += `<circle class="gw" cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="${rr + 4}" fill="${COL[lv]}" opacity=".12" style="animation-delay:${delay.toFixed(2)}s"/>`;
-      if (lv === 4) hot.push([cx, cy]);
-    }
-    const dt = new Date(day.date + 'T00:00:00Z');
-    if (row === 0 && dt.getUTCMonth() !== lastMonth && cx - lastX > 40) {
-      months += `<text x="${cx.toFixed(1)}" y="${y0 - 16}" ${SERIF} font-size="11.5" letter-spacing="1.5" fill="${C.dim}">${dt.toLocaleString('en-US', { month: 'short', timeZone: 'UTC' }).toUpperCase()}</text>`;
-      lastMonth = dt.getUTCMonth();
-      lastX = cx;
-    }
-  });
-  hot.slice(-16).forEach(([cx, cy], i) => {
-    const dur = 2.6 + r() * 2.4;
-    sparks += `<circle cx="${cx.toFixed(1)}" cy="${(cy - 4).toFixed(1)}" r="1.5" fill="#ffd27a" style="animation:spk ${dur.toFixed(2)}s ease-out infinite;animation-delay:-${(r() * dur).toFixed(2)}s"/>`;
-  });
-  s.add(`<g fill="${C.dim}" ${SERIF} font-size="10.5" letter-spacing="1">${['MON', 'WED', 'FRI'].map((t, i) => `<text x="40" y="${(y0 + (i * 2 + 1) * p + 3.5).toFixed(1)}">${t}</text>`).join('')}</g>`);
-  s.add(months + glows + cells + sparks);
-  // a slow wave of light sweeping over the grid
-  s.def(`<linearGradient id="wave" x1="0" x2="1"><stop offset="0" stop-color="#ffb347" stop-opacity="0"/><stop offset=".5" stop-color="#ffb347" stop-opacity=".2"/><stop offset="1" stop-color="#ffb347" stop-opacity="0"/></linearGradient>`);
-  s.add(`<rect y="${y0 - 10}" width="130" height="${7 * p + 12}" fill="url(#wave)"><animate attributeName="x" dur="8s" repeatCount="indefinite" values="${x0 - 130};${x0 + 53 * p}"/></rect>`);
-
-  const ly = y0 + 7 * p + 26;
-  s.add(`<text x="${x0}" y="${ly + 4}" ${SERIF} font-size="12.5" letter-spacing="1.2" fill="${C.dim}">${d.contributions.toLocaleString('en-US')} echoes gathered in the last year</text>`);
-  let lg = `<text x="${x0 + 53 * p - 150}" y="${ly + 4}" text-anchor="end" ${SERIF} font-size="11" letter-spacing="1.5" fill="${C.dim}">DIM</text>`;
-  [1, 2, 3, 4].forEach((lv, i) => {
-    const cx = x0 + 53 * p - 135 + i * 24, rr = RAD[lv];
-    lg += `<path d="M${cx},${ly - rr}L${cx + rr},${ly}L${cx},${ly + rr}L${cx - rr},${ly}Z" fill="${COL[lv]}"/>`;
-  });
-  lg += `<text x="${x0 + 53 * p - 36}" y="${ly + 4}" ${SERIF} font-size="11" letter-spacing="1.5" fill="${C.dim}">BLAZING</text>`;
-  s.add(lg);
-  s.vignette();
-  return s.toString('Nights Hunted', `Contribution calendar for ${d.login}, drawn as flickering embers.`);
-}
-
-// ───────────────────────── footer ─────────────────────────
-function footer() {
-  const H = 250;
-  const s = new Scene(W, H);
-  s.background([[0, '#040307'], [0.6, '#14070f'], [1, '#2a0a12']]);
-  s.stars(55, 17, 150);
-  s.moon(500, 100, 66);
-  s.clouds(30, 90, { count: 3, seed: 5, opacity: 0.6 });
-  s.lightning(250, 0, 170, { seed: 5, dur: 13, delay: 6 });
-  s.lightning(760, 0, 160, { seed: 13, dur: 19, delay: 12, flash: 0.15 });
-  const near = (x) => (x > 330 && x < 680 ? { h: 26, needle: 0 } : { h: 70, needle: 46 });
-  s.skyline({ base: H, seed: 44, color: '#1a0a17', hMin: 30, hMax: 80, needleMax: 46, windows: 0, maxAt: near, opacity: 0.95 });
-  s.fog(0, 170, W, 80, { layers: 4, seed: 9, opacity: 0.2 });
-  const lights = s.skyline({ base: H, seed: 52, color: C.night, hMin: 20, hMax: 58, needleMax: 36, windows: 0.5, maxAt: near });
-  s.cathedral(150, H, 170, 118);
-  s.cathedral(860, H, 150, 104);
-  s.windowsLit(lights, 33);
-  for (const lx of [60, 300, 440, 560, 700, 940]) s.lamp(lx, H, 30);
-  s.crows(2, { yMin: 20, yMax: 100, seed: 29 });
-  s.bats(5, { yMin: 25, yMax: 150, seed: 18 });
-  s.fog(0, 190, W, 60, { layers: 3, seed: 6, opacity: 0.17 });
-  s.ash(0, 0, W, H, { count: 24, seed: 24, dir: 'down' });
-  s.ash(0, 0, W, H, { count: 14, seed: 25, dir: 'up', embers: true });
-
-  s.def(`<filter id="fglow" x="-20%" y="-60%" width="140%" height="220%"><feGaussianBlur stdDeviation="9"/></filter>`);
-  s.add(
-    `<g class="bl" style="animation-duration:2.4s"><text x="500" y="132" text-anchor="middle" ${SERIF} font-size="58" font-weight="700" letter-spacing="14" fill="${C.bloodHi}" filter="url(#fglow)">GOOD HUNT.</text>` +
-      `<text x="500" y="132" text-anchor="middle" ${SERIF} font-size="58" font-weight="700" letter-spacing="14" fill="#f4e9d6" stroke="#3a0a10" stroke-width="1.2" paint-order="stroke">GOOD HUNT.</text></g>` +
-      `<text x="500" y="166" text-anchor="middle" ${SERIF} font-size="16" font-style="italic" fill="#d6c3a8" class="pl">${esc(CFG.FOOTER_LINE)}</text>`
-  );
-  s.vignette();
-  return s.toString('Good hunt', 'Animated gothic night skyline with a blood moon and a blinking sign-off.');
-}
-
-// ───────────────────────── run ─────────────────────────
-const data = await loadData({ excludeLangs: CFG.EXCLUDE_LANGS });
-const hero = hunter(data);
-console.log(`Data source: ${data.source} · ${data.login} · ${data.repoCount} repos · ${data.commits} commits · ${data.langs.length} languages · level ${hero.level}`);
-if (process.env.GITHUB_ACTIONS && data.source === 'MOCK') throw new Error('Refusing to publish mock data.');
-
-mkdirSync(OUT, { recursive: true });
-const files = {
-  'header.svg': header(),
-  'divider.svg': divider(),
-  'journal.svg': journal(),
-  'stats.svg': stats(data, hero),
-  'arsenal.svg': arsenal(data),
-  'nights.svg': nights(data),
-  'footer.svg': footer(),
+/* ───────────────────────── PALETTE ───────────────────────── */
+const C = {
+  void: '#07080D',
+  fog: '#1A1D2B',
+  panel: '#0F1119',
+  panel2: '#171A27',
+  line: '#3A2A30',
+  bone: '#D9CBB0',
+  ash: '#8A8F9C',
+  blood: '#C1121F',
+  bright: '#E23B2E',
+  crimson: '#8B0A1A',
+  ember: '#F4752A',
+  gold: '#C9A24B',
+  violet: '#7A57B5',
+  steel: '#7C93C3',
 };
-for (const [name, svg] of Object.entries(files)) {
-  writeFileSync(join(OUT, name), svg);
-  console.log(`  wrote ${join(OUT, name)} (${(svg.length / 1024).toFixed(1)} KB)`);
+const CYCLE = [C.bright, C.gold, C.bone, C.violet, C.steel, C.ember];
+const HEAT = [null, '#5A1420', '#9B1423', '#E23B2E', '#FFB84D'];
+const SERIF = "Georgia,'Palatino Linotype','Times New Roman',serif";
+
+/* ───────────────────────── SHARED SVG BITS ───────────────────────── */
+const CSS = `
+text{font-family:${SERIF};fill:${C.bone}}
+.lbl{font-size:10px;letter-spacing:3px;fill:${C.ash}}
+.fade{animation:fade .8s ease-out both}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.blink{animation:blink 1.4s steps(2,start) infinite}
+@keyframes blink{to{visibility:hidden}}
+.tw{animation:tw 3s ease-in-out infinite}
+@keyframes tw{0%,100%{opacity:.12}50%{opacity:1}}
+.flick{animation:flick 2.6s ease-in-out infinite}
+@keyframes flick{0%,100%{opacity:.45}18%{opacity:1}38%{opacity:.6}58%{opacity:1}80%{opacity:.5}}
+.drift{animation:drift 30s ease-in-out infinite}
+@keyframes drift{0%,100%{transform:translateX(-100px)}50%{transform:translateX(100px)}}
+.rise{animation:rise 9s linear infinite;opacity:0}
+@keyframes rise{0%{transform:translate(0,0);opacity:0}10%{opacity:1}50%{transform:translate(16px,-110px)}85%{opacity:.8}100%{transform:translate(-10px,-230px);opacity:0}}
+.fall{animation:fall 14s linear infinite;opacity:0}
+@keyframes fall{0%{transform:translate(0,-8px);opacity:0}8%{opacity:.85}50%{transform:translate(14px,180px)}92%{opacity:.7}100%{transform:translate(-8px,370px);opacity:0}}
+.flash{animation:flash 13s linear infinite;opacity:0}
+@keyframes flash{0%,28%{opacity:0}29%{opacity:.55}30%{opacity:.08}31.4%{opacity:.45}34%{opacity:0}100%{opacity:0}}
+.bolt{animation:bolt 13s linear infinite;opacity:0}
+@keyframes bolt{0%,28%{opacity:0}29%{opacity:1}30%{opacity:.15}31.4%{opacity:1}33%{opacity:0}100%{opacity:0}}
+@media (prefers-reduced-motion:reduce){
+  .rise,.fall,.flash,.bolt,.drift{display:none}
+  .tw,.flick,.blink,.fade{animation:none}
 }
+`;
+
+const svg = (W, Hh, title, body, defs = '') =>
+  `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${Hh}" width="${W}" height="${Hh}" role="img" aria-label="${esc(title)}">
+<title>${esc(title)}</title>
+<style>${CSS}</style>
+<defs>
+<filter id="glow" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+<filter id="blur" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="28"/></filter>
+<filter id="mist" x="-40%" y="-250%" width="180%" height="600%"><feGaussianBlur stdDeviation="11"/></filter>
+<filter id="bglow" x="-20%" y="-40%" width="140%" height="180%"><feDropShadow dx="0" dy="0" stdDeviation="6" flood-color="${C.blood}" flood-opacity=".8"><animate attributeName="stdDeviation" values="4;10;4" dur="4.5s" repeatCount="indefinite"/></feDropShadow></filter>
+<clipPath id="round"><rect width="${W}" height="${Hh}" rx="10"/></clipPath>
+${defs}
+</defs>
+${body}
+</svg>`;
+
+const t = (s) => (s / LOOP).toFixed(4);
+
+/** Width animation that replays every LOOP seconds. The rect's own width attr is the final width (static fallback). */
+const growWidth = (w, delay, dur) =>
+  `<animate attributeName="width" dur="${LOOP}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;${t(delay)};${t(delay + dur)};1" values="0;0;${w};${w}" keySplines="0 0 1 1;.2 .8 .2 1;0 0 1 1"/>`;
+
+/** Counting-up number: a stack of discrete frames switched with SMIL (SVG can't run JS). Replays every LOOP seconds. */
+function countUp(x, y, val, attrs, delay = 0.5, dur = 1.5) {
+  const base = `x="${x}" y="${y}" ${attrs}`;
+  const anim = (values, keyTimes) =>
+    `<animate attributeName="visibility" calcMode="discrete" dur="${LOOP}s" repeatCount="indefinite" values="${values}" keyTimes="${keyTimes}"/>`;
+  if (!(val > 0)) return `<text ${base}>${fmt(val)}</text>`;
+  const n = Math.min(14, Math.max(4, Math.ceil(Math.log2(val + 1) * 1.6)));
+  const slice = dur / (n + 1);
+  let out = `<text ${base}>${fmt(val)}${anim('hidden;visible', `0;${t(delay + slice * n)}`)}</text>`;
+  out += `<text ${base} visibility="hidden">0${anim('visible;hidden', `0;${t(delay)}`)}</text>`;
+  for (let i = 0; i < n; i++) {
+    const v = Math.round(val * (1 - Math.pow(1 - (i + 1) / (n + 1), 3)));
+    out += `<text ${base} visibility="hidden">${fmt(v)}${anim('hidden;visible;hidden', `0;${t(delay + slice * i)};${t(delay + slice * (i + 1))}`)}</text>`;
+  }
+  return out;
+}
+
+/** Ornate frame: dark panel, thin gold inner border, diamond corners, drifting blood-red and steel mist along the bottom. */
+function frame(W, Hh) {
+  const pts = [[9, 9], [W - 9, 9], [9, Hh - 9], [W - 9, Hh - 9]];
+  return `<rect x=".5" y=".5" width="${W - 1}" height="${Hh - 1}" rx="8" fill="${C.panel}" stroke="${C.line}"/>
+<g clip-path="url(#round)"><g filter="url(#mist)">
+  <ellipse class="drift" cx="${W * 0.35}" cy="${Hh - 4}" rx="${W * 0.34}" ry="26" fill="${C.crimson}" opacity=".55"/>
+  <ellipse class="drift" cx="${W * 0.7}" cy="${Hh - 10}" rx="${W * 0.3}" ry="22" fill="#4B5273" opacity=".4" style="animation-direction:reverse;animation-duration:38s"/>
+</g></g>
+<rect x="9" y="9" width="${W - 18}" height="${Hh - 18}" rx="4" fill="none" stroke="${C.gold}" stroke-opacity=".3"/>
+${pts.map(([x, y]) => `<rect x="${x - 4}" y="${y - 4}" width="8" height="8" fill="${C.gold}" transform="rotate(45 ${x} ${y})"/>`).join('')}`;
+}
+
+function stars(n, W, Hh, seed) {
+  const r = rng(seed);
+  let o = '';
+  for (let i = 0; i < n; i++) {
+    const col = r() > 0.85 ? '#F2D6C8' : '#C9CFE0';
+    o += `<circle cx="${(r() * W).toFixed(1)}" cy="${(r() * Hh * 0.8).toFixed(1)}" r="${(0.5 + r() * 1.2).toFixed(2)}" fill="${col}" class="tw" style="animation-duration:${(2 + r() * 4).toFixed(1)}s;animation-delay:-${(r() * 5).toFixed(1)}s"/>`;
+  }
+  return o;
+}
+
+/** Glowing embers drifting upward (core + soft halo). */
+function embers(n, W, Hh, seed, from = 0.5) {
+  const r = rng(seed);
+  let o = '';
+  for (let i = 0; i < n; i++) {
+    const col = r() > 0.5 ? C.ember : C.gold;
+    const x = (r() * W).toFixed(1), y = (Hh * (from + r() * (1 - from))).toFixed(1);
+    const rad = 0.9 + r() * 1.6;
+    o += `<g class="rise" style="animation-duration:${(7 + r() * 8).toFixed(1)}s;animation-delay:-${(r() * 14).toFixed(1)}s"><circle cx="${x}" cy="${y}" r="${(rad * 3).toFixed(2)}" fill="${col}" opacity=".18"/><circle cx="${x}" cy="${y}" r="${rad.toFixed(2)}" fill="${col}"/></g>`;
+  }
+  return o;
+}
+
+/** Ash and sparks drifting down over a card. */
+function ash(n, W, seed) {
+  const r = rng(seed);
+  let o = '<g clip-path="url(#round)">';
+  for (let i = 0; i < n; i++) {
+    const roll = r();
+    const col = roll > 0.7 ? C.ember : roll > 0.35 ? C.bone : C.ash;
+    o += `<g class="fall" style="animation-duration:${(10 + r() * 9).toFixed(1)}s;animation-delay:-${(r() * 18).toFixed(1)}s"><circle cx="${(r() * W).toFixed(1)}" cy="0" r="${(0.7 + r() * 1.3).toFixed(2)}" fill="${col}"/></g>`;
+  }
+  return o + '</g>';
+}
+
+/** Original gothic skyline: pointed roofs plus the odd tall spire. Returns the path and the buildings (for windows). */
+function spires(W, base, seed, minH, maxH, fill, opacity = 1) {
+  const r = rng(seed);
+  const blds = [];
+  let x = -10;
+  let d = `M-10 ${base + 2}`;
+  while (x < W + 10) {
+    const tall = r() > 0.8;
+    const w = tall ? 10 + r() * 6 : 22 + r() * 38;
+    const h = tall ? maxH + 18 + r() * 28 : minH + r() * (maxH - minH);
+    const roof = tall ? 34 + r() * 20 : 10 + r() * 22;
+    d += ` L${x.toFixed(1)} ${(base - h).toFixed(1)} L${(x + w / 2).toFixed(1)} ${(base - h - roof).toFixed(1)} L${(x + w).toFixed(1)} ${(base - h).toFixed(1)}`;
+    blds.push({ x, w, h });
+    x += w;
+  }
+  d += ` L${W + 10} ${base + 2} Z`;
+  return { svg: `<path d="${d}" fill="${fill}" opacity="${opacity}"/>`, blds };
+}
+
+/** Flickering lit windows placed inside the buildings. */
+function windows(blds, base, seed, op) {
+  const r = rng(seed);
+  let o = '';
+  for (const b of blds) {
+    if (b.h < 24 || b.w < 18) continue;
+    const n = 1 + Math.floor(r() * 2.2);
+    for (let i = 0; i < n; i++) {
+      const x = (b.x + 4 + r() * (b.w - 12)).toFixed(1);
+      const y = (base - b.h + 8 + r() * Math.max(2, b.h - 20)).toFixed(1);
+      o += `<rect x="${x}" y="${y}" width="3" height="4.5" fill="#F2C86B" opacity="${op}" class="flick" style="animation-duration:${(1.8 + r() * 3).toFixed(1)}s;animation-delay:-${(r() * 4).toFixed(1)}s"/>`;
+    }
+  }
+  return o;
+}
+
+/** Rolling mist banks drifting between the skyline layers. */
+function mist(W, y, seed, strength = 1) {
+  const r = rng(seed);
+  const cols = ['#4B5273', '#8B1A2C', '#3F486B'];
+  const ops = [0.42, 0.34, 0.38];
+  return `<g filter="url(#mist)">${cols
+    .map(
+      (c, i) =>
+        `<ellipse class="drift" cx="${(120 + i * 320 + r() * 80).toFixed(0)}" cy="${(y - i * 10 + r() * 10).toFixed(0)}" rx="${(230 + r() * 90).toFixed(0)}" ry="${(18 + r() * 9).toFixed(0)}" fill="${c}" opacity="${(ops[i] * strength).toFixed(2)}" style="animation-duration:${22 + i * 9}s;animation-direction:${i % 2 ? 'reverse' : 'normal'};animation-delay:-${i * 7}s"/>`,
+    )
+    .join('')}</g>`;
+}
+
+/** Bats with real flapping wings (path morphing) following curved flight paths. */
+const BAT_UP = 'M0 2 C-5 -6 -15 -9 -23 -5 C-18 -4 -15 -1 -12 3 C-8 1 -4 2 0 5 C4 2 8 1 12 3 C15 -1 18 -4 23 -5 C15 -9 5 -6 0 2Z';
+const BAT_DOWN = 'M0 2 C-5 5 -14 9 -22 14 C-17 11 -14 9 -11 8 C-8 7 -4 6 0 5 C4 6 8 7 11 8 C14 9 17 11 22 14 C14 9 5 5 0 2Z';
+function bat(path, dur, begin, scale, flap = 0.5) {
+  return `<g><animateMotion dur="${dur}s" begin="${begin}s" repeatCount="indefinite" path="${path}"/>
+<g transform="scale(${scale})"><path d="${BAT_UP}" fill="#0B0912" stroke="#6A5890" stroke-width="1" stroke-linejoin="round"><animate attributeName="d" dur="${flap}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;.5;1" keySplines=".4 0 .6 1;.4 0 .6 1" values="${BAT_UP};${BAT_DOWN};${BAT_UP}"/></path></g></g>`;
+}
+
+/** Jagged lightning bolt (drawn behind the skyline) + a sky-flash overlay, both driven by the .flash/.bolt keyframes. */
+function lightning(W, Hh, x0, bottom, seed, dur) {
+  const r = rng(seed);
+  const pts = [[x0, 0]];
+  let x = x0, y = 0;
+  while (y < bottom) {
+    y += 18 + r() * 20;
+    x += (r() - 0.5) * 46;
+    pts.push([x, Math.min(y, bottom)]);
+  }
+  const mid = pts[Math.floor(pts.length / 2)];
+  const branch = [mid, [mid[0] + 26 + r() * 18, mid[1] + 22], [mid[0] + 44 + r() * 20, mid[1] + 50]];
+  const poly = (a) => a.map((p) => `${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  return {
+    flash: `<rect class="flash" width="${W}" height="${Hh}" fill="#AEB9FF" style="animation-duration:${dur}s"/>`,
+    bolt: `<g class="bolt" style="animation-duration:${dur}s" filter="url(#glow)">
+  <polyline points="${poly(pts)}" fill="none" stroke="#E9EEFF" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"/>
+  <polyline points="${poly(branch)}" fill="none" stroke="#E9EEFF" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"/>
+</g>`,
+  };
+}
+
+/** Blood moon: pulsing halo plus two cloud wisps crossing it. Returns { defs, body }. */
+function moon(cx, cy, r, id) {
+  return {
+    defs: `<radialGradient id="${id}" cx=".38" cy=".35" r=".8"><stop offset="0" stop-color="#F6D3BF"/><stop offset=".55" stop-color="${C.blood}"/><stop offset="1" stop-color="#4A0812"/></radialGradient>
+<clipPath id="${id}c"><circle cx="${cx}" cy="${cy}" r="${r}"/></clipPath>`,
+    body: `<circle cx="${cx}" cy="${cy}" r="${r * 2.1}" fill="${C.blood}" opacity=".2" filter="url(#blur)"><animate attributeName="opacity" values=".1;.42;.1" dur="6s" repeatCount="indefinite"/></circle>
+<circle cx="${cx}" cy="${cy}" r="${r}" fill="url(#${id})"/>
+<g clip-path="url(#${id}c)">
+  <circle cx="${cx - r * 0.3}" cy="${cy - r * 0.2}" r="${r * 0.18}" fill="#3A0610" opacity=".25"/>
+  <circle cx="${cx + r * 0.35}" cy="${cy + r * 0.25}" r="${r * 0.24}" fill="#3A0610" opacity=".22"/>
+  <circle cx="${cx + r * 0.1}" cy="${cy - r * 0.5}" r="${r * 0.1}" fill="#3A0610" opacity=".25"/>
+  <g transform="rotate(-14 ${cx} ${cy})">
+    <ellipse cx="${cx}" cy="${cy + r * 0.3}" rx="${r * 1.2}" ry="${r * 0.08}" fill="${C.fog}" opacity=".4"><animateTransform attributeName="transform" type="translate" values="-${r * 2.2} 0;${r * 2.2} 0" dur="16s" repeatCount="indefinite"/></ellipse>
+    <ellipse cx="${cx}" cy="${cy - r * 0.35}" rx="${r * 0.9}" ry="${r * 0.06}" fill="${C.fog}" opacity=".35"><animateTransform attributeName="transform" type="translate" values="${r * 2.2} 0;-${r * 2.2} 0" dur="23s" repeatCount="indefinite"/></ellipse>
+  </g>
+</g>`,
+  };
+}
+
+/* ───────────────────────── HEADER ───────────────────────── */
+function header(d) {
+  const W = 900, Hh = 300;
+  const name = (DISPLAY_NAME || d.name || d.login).toUpperCase();
+  const size = Math.max(30, Math.min(64, Math.floor((520 / name.length - 6) / 0.66)));
+  const since = new Date(d.createdAt).getUTCFullYear();
+  const m = moon(740, 112, 56, 'mn');
+  const bolt = lightning(W, Hh, 585, 215, 31, 13);
+  const far = spires(W, 300, 5, 26, 62, '#151827', 0.95);
+  const near = spires(W, 304, 17, 14, 42, C.void);
+  const tagCols = [C.bright, C.gold, C.bone];
+  const tag = TAGLINES.map(
+    (tx, i) => `<text class="tag" x="62" y="190" font-size="15" letter-spacing="4" fill="${tagCols[i % 3]}"${i ? ' opacity="0"' : ''} style="animation-delay:${i * 3}s">${esc(tx)}</text>`,
+  ).join('');
+
+  const defs = `<linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090A12"/><stop offset=".65" stop-color="#150B14"/><stop offset="1" stop-color="#2A0B12"/></linearGradient>
+<linearGradient id="nm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F6EEDB"/><stop offset="1" stop-color="#BFA98A"/></linearGradient>
+${m.defs}`;
+
+  const body = `
+<style>
+.tag{animation:cyc 9s infinite both}
+@keyframes cyc{0%{opacity:0;transform:translateY(8px)}4%,30%{opacity:1;transform:none}34%,100%{opacity:0}}
+</style>
+<g clip-path="url(#round)">
+<rect width="${W}" height="${Hh}" fill="url(#sky)"/>
+${stars(80, W, Hh, 11)}
+${m.body}
+${bolt.flash}
+${bolt.bolt}
+${far.svg}
+${windows(far.blds, 300, 41, 0.55)}
+${mist(W, 262, 2)}
+${near.svg}
+${windows(near.blds, 304, 43, 0.9)}
+${embers(46, W, Hh, 3, 0.4)}
+${bat('M-40 92 C 200 30, 480 150, 940 74', 17, -5, 1.1)}
+${bat('M940 150 C 700 214, 300 100, -40 162', 23, -12, 0.85, 0.42)}
+${bat('M-40 205 C 300 120, 600 232, 940 112', 29, -3, 1.3, 0.62)}
+
+<text x="62" y="62" font-size="12" letter-spacing="5" fill="${C.gold}">&gt; ENTERING THE DREAM<tspan class="blink">_</tspan></text>
+<g class="fade" style="animation-delay:.2s">
+  <text x="60" y="142" font-size="${size}" font-weight="700" letter-spacing="6" fill="url(#nm)" filter="url(#bglow)">${esc(name)}</text>
+</g>
+${tag}
+<text x="62" y="222" font-size="11" letter-spacing="4" fill="${C.ash}">@${esc(d.login)}  ·  HUNTING SINCE ${since}</text>
+<text x="62" y="284" font-size="10" letter-spacing="3" fill="${C.ash}">NIGHT OF ${new Date().toISOString().slice(0, 10)}</text>
+<text x="838" y="284" text-anchor="end" font-size="10" letter-spacing="3" fill="${C.bright}">THE HUNT CONTINUES  <tspan class="blink">●</tspan></text>
+</g>`;
+  return svg(W, Hh, `${name} — gothic profile header`, body, defs);
+}
+
+/* ───────────────────────── HUNTER'S RECORD (stats) ───────────────────────── */
+function statsCard(d) {
+  const W = 900, Hh = 340;
+  const p = pilot(d);
+  const rank = RANKS[Math.min(RANKS.length - 1, Math.floor(p.level / 6))];
+  const st = streaks(d.weeks);
+  const cx = 162, cy = 128, barW = 236;
+
+  const tile = (x, y, label, sub, val, col, i) => `
+<g class="fade" style="animation-delay:${(0.12 * i + 0.2).toFixed(2)}s">
+  <rect x="${x}" y="${y}" width="172" height="86" rx="4" fill="${C.panel2}" stroke="${col}" stroke-opacity=".4"/>
+  <rect x="${x}" y="${y + 12}" width="3" height="62" fill="${col}"><animate attributeName="opacity" values=".55;1;.55" dur="${(3 + i * 0.4).toFixed(1)}s" repeatCount="indefinite"/></rect>
+  <text x="${x + 20}" y="${y + 25}" font-size="11" letter-spacing="2" fill="${col}">${label}</text>
+  ${countUp(x + 20, y + 58, val, `font-size="31" font-weight="700" fill="${C.bone}"`, 0.5 + i * 0.12)}
+  <text x="${x + 20}" y="${y + 76}" font-size="9" letter-spacing="2" fill="${C.ash}">${sub}</text>
+</g>`;
+
+  const tiles = [
+    ['BLOOD ECHOES', 'COMMITS · 12MO', d.commits, C.bright],
+    ['HUNTS COMPLETED', 'PULL REQUESTS', d.prs, C.bone],
+    ['INSIGHT', 'STARS EARNED', d.stars, C.violet],
+    ['WORKSHOP', 'REPOSITORIES', d.repoCount, C.gold],
+    ['FELLOW HUNTERS', 'FOLLOWERS', d.followers, C.steel],
+    ['BEASTS SPOTTED', 'ISSUES OPENED', d.issues, C.ember],
+  ];
+  const gx = 336, gy = 68;
+  const grid = tiles.map((tl, i) => tile(gx + (i % 3) * 184, gy + Math.floor(i / 3) * 98, tl[0], tl[1], tl[2], tl[3], i)).join('');
+
+  const strip = (x, label, val, col) =>
+    `<text x="${x}" y="276" class="lbl">${label}</text><text x="${x}" y="305" font-size="22" font-weight="700" fill="${col}">${val}</text>`;
+
+  const defs = `<linearGradient id="hp" x1="0" x2="1"><stop offset="0" stop-color="${C.crimson}"/><stop offset="1" stop-color="${C.bright}"/></linearGradient>`;
+  const barFill = ((barW - 2) * p.pct).toFixed(1);
+
+  const body = `
+${frame(W, Hh)}
+${stars(18, W, Hh, 21)}
+<text x="44" y="48" font-size="12" letter-spacing="5" fill="${C.gold}">◆ HUNTER'S RECORD</text>
+<text x="${W - 44}" y="48" text-anchor="end" font-size="10" letter-spacing="3" fill="${C.ash}">NIGHT OF ${new Date().toISOString().slice(0, 10)}</text>
+
+<g class="fade" style="animation-delay:.1s">
+  <circle cx="${cx}" cy="${cy}" r="72" fill="none" stroke="${C.gold}" stroke-opacity=".6" stroke-dasharray="2 9">
+    <animateTransform attributeName="transform" type="rotate" from="0 ${cx} ${cy}" to="360 ${cx} ${cy}" dur="40s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="${cx}" cy="${cy}" r="58" fill="${C.panel2}" stroke="${C.blood}" stroke-width="3" filter="url(#glow)">
+    <animate attributeName="stroke-opacity" values=".6;1;.6" dur="3.2s" repeatCount="indefinite"/>
+  </circle>
+  <circle cx="${cx}" cy="${cy}" r="50" fill="none" stroke="${C.gold}" stroke-opacity=".35"/>
+  <text x="${cx}" y="${cy - 16}" text-anchor="middle" class="lbl">LEVEL</text>
+  ${countUp(cx, cy + 26, p.level, `text-anchor="middle" font-size="46" font-weight="700" fill="${C.bone}"`, 0.4, 1.4)}
+  <text x="${cx}" y="${cy + 100}" text-anchor="middle" font-size="15" letter-spacing="5" fill="${C.gold}">${rank}</text>
+</g>
+<text x="44" y="262" class="lbl">EXPERIENCE  ${fmt(p.score)} / ${fmt(p.hi)}</text>
+<rect x="44" y="270" width="${barW}" height="12" rx="2" fill="${C.void}" stroke="${C.gold}" stroke-opacity=".6"/>
+<rect x="45" y="271" width="${barFill}" height="10" rx="1" fill="url(#hp)">${growWidth(barFill, 0.6, 1.6)}</rect>
+
+${grid}
+
+<line x1="336" y1="254" x2="${W - 44}" y2="254" stroke="${C.gold}" stroke-opacity=".3"/>
+${st.span ? strip(336, 'UNBROKEN HUNT', `${st.cur} NIGHTS`, C.ember) + strip(510, 'LONGEST HUNT', `${st.best} NIGHTS`, C.bright) + strip(684, 'NIGHTS HUNTED', `${st.active}/${st.span}`, C.gold) : `<text x="336" y="288" class="lbl">HUNT LOG NEEDS A TOKEN (GRAPHQL)</text>`}
+${ash(26, W, 52)}`;
+  return svg(W, Hh, `${d.login} hunter's record`, body, defs);
+}
+
+/* ───────────────────────── ARSENAL (languages) ───────────────────────── */
+function arsenalCard(d) {
+  const W = 900;
+  const total = d.langs.reduce((s, l) => s + l.size, 0) || 1;
+  const top = d.langs.slice(0, TOP_LANGS);
+  const rest = total - top.reduce((s, l) => s + l.size, 0);
+  const rowY = 124, pitch = 34;
+  const Hh = rowY + Math.max(1, top.length) * pitch + 22;
+  const trackX = 210, trackW = 540;
+  const maxShare = top.length ? top[0].size / total : 1;
+
+  let seg = '', x = 44;
+  const segW = W - 88;
+  top.forEach((l, i) => {
+    const w = (l.size / total) * segW;
+    seg += `<rect x="${x.toFixed(1)}" y="68" width="${w.toFixed(1)}" height="16" fill="${CYCLE[i % CYCLE.length]}"/>`;
+    x += w;
+  });
+  if (rest > 0) seg += `<rect x="${x.toFixed(1)}" y="68" width="${((rest / total) * segW).toFixed(1)}" height="16" fill="${C.line}"/>`;
+
+  const rows = top
+    .map((l, i) => {
+      const y = rowY + i * pitch;
+      const col = CYCLE[i % CYCLE.length];
+      const share = l.size / total;
+      const w = Math.max(2, (share / maxShare) * trackW - 2).toFixed(1);
+      return `
+<g class="fade" style="animation-delay:${(0.1 * i + 0.3).toFixed(2)}s">
+  <rect x="48" y="${y - 10}" width="8" height="8" fill="${col}" transform="rotate(45 52 ${y - 6})"><animate attributeName="opacity" values=".6;1;.6" dur="${(2.6 + i * 0.3).toFixed(1)}s" repeatCount="indefinite"/></rect>
+  <text x="68" y="${y}" font-size="14" font-weight="700">${esc(l.name)}</text>
+  <rect x="${trackX}" y="${y - 12}" width="${trackW}" height="12" rx="2" fill="${C.void}" stroke="${C.line}"/>
+  <rect x="${trackX + 1}" y="${y - 11}" width="${w}" height="10" rx="1" fill="${col}" filter="url(#glow)">${growWidth(w, 0.4 + i * 0.12, 1.4)}</rect>
+  <text x="${W - 44}" y="${y}" text-anchor="end" font-size="13" fill="${col}">${(share * 100).toFixed(1)}%</text>
+</g>`;
+    })
+    .join('');
+
+  const defs = `<clipPath id="vial"><rect x="44" y="68" width="${W - 88}" height="16" rx="3"/></clipPath>
+<clipPath id="vialReveal"><rect x="44" y="60" width="${W - 88}" height="32">${growWidth(W - 88, 0.2, 1.6)}</rect></clipPath>`;
+
+  const body = `
+${frame(W, Hh)}
+${stars(14, W, Hh, 33)}
+<text x="44" y="48" font-size="12" letter-spacing="5" fill="${C.gold}">◆ ARSENAL // WEAPONS OF THE TRADE</text>
+<g clip-path="url(#vialReveal)"><g clip-path="url(#vial)">${seg}</g></g>
+${top.length ? rows : `<text x="44" y="${rowY}" class="lbl">THE ARMORY IS EMPTY — FORGE SOMETHING</text>`}
+${ash(22, W, 61)}`;
+  return svg(W, Hh, `${d.login} language arsenal`, body, defs);
+}
+
+/* ───────────────────────── NIGHTS HUNTED (contribution embers) ───────────────────────── */
+function nightsCard(d) {
+  const W = 900, Hh = 250;
+  const pitch = 15, left = Math.round((W - 53 * pitch) / 2), top = 84;
+  const weeks = d.weeks;
+  const max = Math.max(1, ...weeks.flat().map((x) => x.c));
+  const level = (c) => (c === 0 ? 0 : c / max <= 0.25 ? 1 : c / max <= 0.5 ? 2 : c / max <= 0.75 ? 3 : 4);
+  const R = [0, 2.2, 3, 3.8, 4.8];
+  const r = rng(99);
+  const mn = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
+
+  let dots = '', months = '', lastMonth = -1, lastCol = -10;
+  weeks.forEach((w, wi) => {
+    const m = new Date(w[0].date + 'T00:00:00Z').getUTCMonth();
+    // Skip a cramped partial first month so the next month's label isn't crowded out.
+    const roomy = wi > 0 || new Date(weeks[Math.min(3, weeks.length - 1)][0].date + 'T00:00:00Z').getUTCMonth() === m;
+    if (m !== lastMonth && roomy && wi - lastCol >= 3) {
+      months += `<text x="${left + wi * pitch}" y="72" class="lbl">${mn[m]}</text>`;
+      lastCol = wi;
+    }
+    lastMonth = m;
+    w.forEach((day) => {
+      const cx = left + wi * pitch + 5, cy = top + day.wd * pitch + 5;
+      const lv = level(day.c);
+      if (lv === 0) {
+        dots += `<circle cx="${cx}" cy="${cy}" r="1.4" fill="#2C2433" opacity=".9"/>`;
+        return;
+      }
+      const pulse = lv === 4 ? `<animate attributeName="r" values="${R[lv]};${(R[lv] * 1.35).toFixed(2)};${R[lv]}" dur="${(2 + r() * 2).toFixed(1)}s" repeatCount="indefinite"/>` : '';
+      dots += `<circle cx="${cx}" cy="${cy}" r="${R[lv]}" fill="${HEAT[lv]}" ${lv >= 3 ? 'filter="url(#glow)"' : ''} class="flick" style="animation-duration:${(2 + r() * 3.2).toFixed(1)}s;animation-delay:-${(r() * 5).toFixed(1)}s"><title>${esc(day.date)} — ${day.c} contributions</title>${pulse}</circle>`;
+    });
+  });
+
+  const wd = ['', 'MON', '', 'WED', '', 'FRI', ''].map((tx, i) => (tx ? `<text x="${left - 8}" y="${top + i * pitch + 8}" text-anchor="end" font-size="8" fill="${C.ash}">${tx}</text>` : '')).join('');
+  const legend = `<g transform="translate(${W - 44 - 200} ${Hh - 30})">
+  <text x="0" y="4" class="lbl">DIM</text>
+  ${[1, 2, 3, 4].map((lv, i) => `<circle cx="${42 + i * 24}" cy="0" r="${R[lv]}" fill="${HEAT[lv]}"/>`).join('')}
+  <text x="150" y="4" class="lbl">BLAZING</text></g>`;
+
+  const body = `
+${frame(W, Hh)}
+${embers(26, W, Hh, 8, 0.4)}
+<text x="44" y="48" font-size="12" letter-spacing="5" fill="${C.gold}">◆ NIGHTS HUNTED // ${fmt(d.total)} ECHOES · LAST 12 MONTHS</text>
+${weeks.length ? `${months}${wd}${dots}${legend}` : `<text x="44" y="130" class="lbl">THE LANTERNS ARE DARK — RUN WITH A TOKEN TO LIGHT THEM</text>`}
+${ash(18, W, 71)}`;
+  return svg(W, Hh, `${d.login} contribution embers`, body);
+}
+
+/* ───────────────────────── FOOTER ───────────────────────── */
+function footer() {
+  const W = 900, Hh = 170;
+  const m = moon(770, 84, 40, 'fm');
+  const bolt = lightning(W, Hh, 300, 120, 77, 17);
+  const far = spires(W, Hh, 9, 20, 50, '#151827', 0.95);
+  const near = spires(W, Hh + 4, 23, 10, 28, C.void);
+  const defs = `<linearGradient id="fsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#090A12"/><stop offset="1" stop-color="#2A0B12"/></linearGradient>${m.defs}`;
+  const body = `
+<g clip-path="url(#round)">
+<rect width="${W}" height="${Hh}" fill="url(#fsky)"/>
+${stars(50, W, Hh, 77)}
+<ellipse cx="450" cy="${Hh + 6}" rx="440" ry="70" fill="#E2552E" opacity=".16" filter="url(#blur)"><animate attributeName="opacity" values=".08;.3;.08" dur="8s" repeatCount="indefinite"/></ellipse>
+${m.body}
+${bolt.flash}
+${bolt.bolt}
+${far.svg}
+${windows(far.blds, Hh, 5, 0.55)}
+${mist(W, Hh - 24, 6, 0.9)}
+${near.svg}
+${windows(near.blds, Hh + 4, 7, 0.9)}
+${embers(34, W, Hh, 4, 0.35)}
+${bat('M-40 110 C 250 30, 560 130, 940 50', 15, -4, 1.1)}
+${bat('M940 120 C 650 40, 250 100, -40 40', 21, -11, 0.8, 0.42)}
+<text x="400" y="66" text-anchor="middle" font-size="12" letter-spacing="6" fill="${C.ash}">— THE HUNT ENDS AT DAWN —</text>
+<text x="400" y="98" text-anchor="middle" font-size="18" letter-spacing="6" fill="${C.bright}" class="blink">GOOD HUNT.</text>
+</g>`;
+  return svg(W, Hh, 'The hunt ends at dawn', body, defs);
+}
+
+/* ───────────────────────── MAIN ───────────────────────── */
+async function main() {
+  const data = await loadData();
+  await mkdir(OUT, { recursive: true });
+  const files = {
+    'header.svg': header(data),
+    'stats.svg': statsCard(data),
+    'languages.svg': arsenalCard(data),
+    'nights.svg': nightsCard(data),
+    'footer.svg': footer(),
+  };
+  for (const [name, content] of Object.entries(files)) {
+    await writeFile(`${OUT}/${name}`, content);
+    console.log(`  wrote ${OUT}/${name} (${(content.length / 1024).toFixed(1)} KB)`);
+  }
+}
+
+main().catch((e) => {
+  console.error(e);
+  process.exit(1);
+});
