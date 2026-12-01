@@ -25,8 +25,10 @@ jobs:
         with:
           node-version: 20
 
-      - name: Generate SVGs from the GitHub API
-        run: node scripts/generate.mjs
+      - name: Generate SVGs from the GitHub API (space + hunt themes)
+        run: |
+          node scripts/generate.mjs
+          node scripts/generate-hunt.mjs
         env:
           GH_USERNAME: chipsii
           # Optional: add a classic PAT (scope: read:user) as repo secret GH_PAT
