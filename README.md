@@ -8,13 +8,11 @@
 
 <h2 align="center">Hi 👋, I'm Hasib (Chipsii)</h2>
 
-### 🕯️ Hunter's Journal
+<div align="center">
+  <img src="https://raw.githubusercontent.com/Chipsii/Chipsii/output/hunt/journal.svg" alt="Hunter's Journal: junior software engineer learning LLMs and AI tools, open to collaborating, with a fun fact and contact email" width="100%" />
+</div>
 
-🔭 I'm a Junior Software Engineer, currently learning LLMs and AI tools.<br>
-👯 I'm looking to collaborate.<br>
-🌱 I'm interested in anything related to tech, and in learning new things.<br>
-⚡ Fun fact: Boeing used potatoes to test their in-flight Wi-Fi!<br>
-💬 You can reach me at [hasibfire24@gmail.com](mailto:hasibfire24@gmail.com)
+<p align="center">💬 <a href="mailto:hasibfire24@gmail.com">hasibfire24@gmail.com</a></p>
 
 <br>
 

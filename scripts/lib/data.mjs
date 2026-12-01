@@ -183,12 +183,11 @@ export async function loadData({ excludeLangs = [] } = {}) {
 
 // Made-up gameplay formula applied to real numbers (not a GitHub metric).
 export function hunter(d) {
+  const BASE = 10; // lower = higher levels. 60 was the old value
   const score = d.commits * 1 + d.prs * 6 + d.stars * 10 + d.followers * 8 + d.repoCount * 4 + d.issues * 2;
-  // level n needs 60 * n^1.5 score; invert and find progress inside the level
-  const lvl = (s) => Math.max(1, Math.floor(Math.pow(s / 60, 1 / 1.5)));
-  const level = lvl(score);
-  const floor = 60 * Math.pow(level, 1.5);
-  const next = 60 * Math.pow(level + 1, 1.5);
+  const level = Math.max(1, Math.floor(Math.pow(score / BASE, 1 / 1.5)));
+  const floor = BASE * Math.pow(level, 1.5);
+  const next = BASE * Math.pow(level + 1, 1.5);
   const progress = Math.min(1, Math.max(0, (score - floor) / (next - floor)));
   return { score, level, progress };
 }

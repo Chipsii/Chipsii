@@ -379,7 +379,8 @@ export class Scene {
 
   // Rolling count-up number. Frames are stacked <text>; SMIL shows them in
   // sequence. Without SMIL the FINAL value shows, never a bogus 0.
-  countUp(x, y, final, { decimals = 0, suffix = '', attrs = '', anchor = 'start', cycle = 16, start = 0.5, dur = 2.2, frames = 22 } = {}) {
+  countUp(x, y, final, { decimals = 0, suffix = '', attrs = '', anchor = 'start', start = 0.1, dur = 1.6, frames = 22 } = {}) {
+    const cycle = +(start + dur).toFixed(3); // plays once, then holds the final number
     const fmt = (v) => {
       const s = decimals ? v.toFixed(decimals) : Math.round(v).toLocaleString('en-US');
       return s + suffix;
@@ -401,7 +402,7 @@ export class Scene {
       if (k === 0) { kt = [0, vals[1].t, 1]; vv = [1, 0, 0]; }
       else if (k === last) { kt = [0, fr.t, 1]; vv = [0, 1, 1]; }
       else { kt = [0, fr.t, vals[k + 1].t, 1]; vv = [0, 1, 0, 0]; }
-      s += `<text ${base} opacity="${k === last ? 1 : 0}">${esc(fmt(fr.v))}<animate attributeName="opacity" dur="${cycle}s" repeatCount="indefinite" calcMode="discrete" keyTimes="${kt.map((t) => f(t * 1000) / 1000).join(';')}" values="${vv.join(';')}"/></text>`;
+      s += `<text ${base} opacity="${k === last ? 1 : 0}">${esc(fmt(fr.v))}<animate attributeName="opacity" dur="${cycle}s" fill="freeze" calcMode="discrete" keyTimes="${kt.map((t) => f(t * 1000) / 1000).join(';')}" values="${vv.join(';')}"/></text>`;
     });
     this.add(`<g>${s}</g>`);
   }

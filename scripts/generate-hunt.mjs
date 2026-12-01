@@ -12,9 +12,9 @@ import { Scene, C, FONT_SERIF, esc, rng } from './lib/svg.mjs';
 const CFG = {
   NAME: process.env.DISPLAY_NAME || 'HASIB',
   HANDLE: 'CHIPSII',
-  ROLE: 'FULL-STACK HUNTER',
+  ROLE: 'SOFTWARE ENGINEER',
   TAGLINES: [
-    'Full-stack developer  ·  Laravel  ·  PHP  ·  Vue  ·  React',
+    'Software engineer  ·  TypeScript  ·  Laravel  ·  NestJS  ·  React',
     'Learning LLMs and AI tooling by lantern light',
     'Looking for worthy allies. Let us build something.',
   ],
@@ -29,6 +29,16 @@ const SERIF = `font-family="${FONT_SERIF}"`;
 const LANG_COLORS = ['#e11d2e', '#ff7a1a', '#d9a441', '#e8dcc8', '#9a6bc0', '#4f86b8', '#7a1d12', '#6f7b96'];
 
 // ───────────────────────── shared pieces ─────────────────────────
+
+// One-shot animation that plays once on load, then holds the final value.
+// The element carries the FINAL value as its base attribute (so viewers without SMIL see the finished state);
+// the animation starts at t=0 from `from`, waits `delay` seconds, then eases to `to` over `dur`.
+function once(attr, from, to, delay = 0.1, dur = 1.5) {
+  const total = +(delay + dur).toFixed(2);
+  if (delay <= 0.001) return `<animate attributeName="${attr}" dur="${dur}s" fill="freeze" calcMode="spline" keyTimes="0;1" keySplines=".2 .7 .3 1" values="${from};${to}"/>`;
+  const d = +(delay / total).toFixed(4);
+  return `<animate attributeName="${attr}" dur="${total}s" fill="freeze" calcMode="spline" keyTimes="0;${d};1" keySplines="0 0 1 1;.2 .7 .3 1" values="${from};${from};${to}"/>`;
+}
 function sectionTitle(s, text, y = 34) {
   const cx = W / 2;
   const tw = text.length * 21 + 60; // letter-spacing 7 + glyphs, kept generous so ornaments clear the text
@@ -172,7 +182,7 @@ function tile(s, { x, y, w, h, title, label, value, icon, idx, decimals = 0, suf
   s.countUp(x + 24, y + h - 40, value, {
     decimals,
     suffix,
-    start: 0.4 + idx * 0.18,
+    start: 0.1 + idx * 0.06,
     attrs: `${SERIF} font-size="46" font-weight="700" fill="#f4e9d6"`,
   });
   s.add(`<text x="${x + 24}" y="${y + h - 14}" ${SERIF} font-size="12.5" letter-spacing="1.2" fill="${C.dim}">${esc(label)}</text>`);
@@ -197,7 +207,7 @@ function stats(d, hero) {
       `<animateTransform attributeName="transform" type="rotate" from="360 122 ${cy}" to="0 122 ${cy}" dur="34s" repeatCount="indefinite"/></g>` +
       `<circle class="pl" cx="122" cy="${cy}" r="44" fill="${C.bloodDeep}" fill-opacity=".35" stroke="${C.gold}" stroke-width="1.4"/>`
   );
-  s.countUp(122, cy + 11, hero.level, { anchor: 'middle', start: 0.3, attrs: `${SERIF} font-size="36" font-weight="700" fill="#f4e9d6"` });
+  s.countUp(122, cy + 11, hero.level, { anchor: 'middle', start: 0.1, attrs: `${SERIF} font-size="36" font-weight="700" fill="#f4e9d6"` });
   s.add(`<text x="122" y="${cy - 20}" text-anchor="middle" ${SERIF} font-size="10.5" letter-spacing="3" fill="${C.gold}">LEVEL</text>`);
 
   const bx = 236, bw = 690, by = 112;
@@ -213,7 +223,7 @@ function stats(d, hero) {
   s.add(
     `<rect x="${bx - 3}" y="${by - 3}" width="${bw + 6}" height="30" rx="5" fill="#0a0407" stroke="${C.gold}" stroke-width="1.6"/>` +
       `<g clip-path="url(#${clipb})"><rect x="${bx}" y="${by}" width="${bw}" height="24" fill="#220a10"/>` +
-      `<rect x="${bx}" y="${by}" width="${fillW}" height="24" fill="url(#hpg)"><animate attributeName="width" dur="16s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.1;1" keySplines=".2 .7 .3 1;0 0 1 1" values="0;${fillW};${fillW}"/></rect>` +
+      `<rect x="${bx}" y="${by}" width="${fillW}" height="24" fill="url(#hpg)">${once('width', 0, fillW, 0.1, 1.6)}</rect>` +
       `<rect y="${by}" width="90" height="24" fill="url(#shine)" opacity=".7"><animate attributeName="x" dur="3.8s" repeatCount="indefinite" values="${bx - 90};${bx + bw}"/></rect></g>` +
       `<g stroke="#000" stroke-opacity=".55">${Array.from({ length: 19 }, (_, i) => `<line x1="${bx + ((i + 1) * bw) / 20}" y1="${by}" x2="${bx + ((i + 1) * bw) / 20}" y2="${by + 24}"/>`).join('')}</g>`
   );
@@ -249,6 +259,48 @@ function stats(d, hero) {
   return s.toString("Hunter's Record", `GitHub stats for ${d.login}, shown as an animated gothic status screen.`);
 }
 
+// ───────────────────────── hunter's journal ─────────────────────────
+const JOURNAL = [
+  { icon: 'gear', tag: 'CALLING', text: 'Software engineer, learning LLMs and AI tools' },
+  { icon: 'blades', tag: 'ALLIANCE', text: 'Looking to collaborate with fellow hunters' },
+  { icon: 'eye', tag: 'CURIOSITY', text: 'Drawn to anything tech, and to learning new things' },
+  { icon: 'star', tag: 'LORE', text: 'Boeing once used potatoes to test in-flight Wi-Fi' },
+  { icon: 'lantern', tag: 'SUMMONS', text: 'hasibfire24@gmail.com' },
+];
+
+function journal() {
+  const rowH = 62, top = 66;
+  const H = top + JOURNAL.length * rowH + 22;
+  const s = new Scene(W, H);
+  s.background([[0, '#06040a'], [1, '#14070e']]);
+  s.def(`<linearGradient id="jrow" x1="0" x2="1"><stop offset="0" stop-color="#1c0a11"/><stop offset="1" stop-color="#0d0508"/></linearGradient>`);
+  s.stars(20, 31, H);
+  sectionTitle(s, "HUNTER'S JOURNAL");
+  atmosphere(s, { ash: 18, embers: 8, fog: 0.15, seed: 50 });
+  s.add(`<rect x="30" y="${top - 12}" width="940" height="${JOURNAL.length * rowH + 4}" rx="6" fill="none" stroke="${C.bloodDeep}" stroke-width="1.3"/>`);
+
+  JOURNAL.forEach((e, i) => {
+    const y = top + i * rowH;
+    const d = 0.15 + i * 0.28; // staggered one-time reveal
+    const last = i === JOURNAL.length - 1;
+    // each row fades in and slides in once, then stays put
+    s.add(
+      `<g>` +
+        `<animate attributeName="opacity" dur="${(d + 0.7).toFixed(2)}s" fill="freeze" calcMode="linear" keyTimes="0;${(d / (d + 0.7)).toFixed(4)};1" values="0;0;1"/>` +
+        `<animateTransform attributeName="transform" type="translate" dur="${(d + 0.7).toFixed(2)}s" fill="freeze" calcMode="linear" keyTimes="0;${(d / (d + 0.7)).toFixed(4)};1" values="-26 0;-26 0;0 0"/>` +
+        `<rect x="42" y="${y}" width="916" height="50" rx="5" fill="url(#jrow)" stroke="${C.bloodDeep}" stroke-width="1"/>` +
+        `<rect x="42" y="${y}" width="4" height="50" rx="2" fill="${C.bloodHi}" class="pl" style="animation-delay:-${(i * 0.6).toFixed(1)}s"/>` +
+        `<g transform="translate(66,${y + 11}) scale(1.05)">${ICON[e.icon]()}</g>` +
+        `<text x="116" y="${y + 21}" ${SERIF} font-size="11.5" font-weight="700" letter-spacing="3.4" fill="${C.gold}">${e.tag}</text>` +
+        `<text x="116" y="${y + 41}" ${SERIF} font-size="18" font-style="italic" fill="${last ? C.goldHi : '#e6d8c0'}">${esc(e.text)}</text>` +
+        `<path d="M944,${y + 25}l5,-5l5,5l-5,5z" fill="${C.gold}" opacity=".6"/>` +
+        `</g>`
+    );
+  });
+  s.vignette();
+  return s.toString("Hunter's Journal", 'A short animated journal: role, interests, a fun fact and contact email.');
+}
+
 // ───────────────────────── arsenal (languages) ─────────────────────────
 function arsenal(d) {
   const langs = d.langs.slice(0, CFG.MAX_LANGS);
@@ -274,7 +326,7 @@ function arsenal(d) {
   const all = [...langs, ...(used < 99.5 ? [{ name: 'Other', pct: 100 - used }] : [])];
   all.forEach((l, i) => {
     const wSeg = (l.pct / 100) * sw;
-    segs += `<rect x="${(sx + acc).toFixed(1)}" y="${sy}" width="${wSeg.toFixed(1)}" height="14" fill="${l.name === 'Other' ? '#3a3342' : LANG_COLORS[i % LANG_COLORS.length]}"><animate attributeName="opacity" dur="16s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.06;1" keySplines=".3 0 .3 1;0 0 1 1" values="0;1;1" begin="${(i * 0.15).toFixed(2)}s"/></rect>`;
+    segs += `<rect x="${(sx + acc).toFixed(1)}" y="${sy}" width="${wSeg.toFixed(1)}" height="14" fill="${l.name === 'Other' ? '#3a3342' : LANG_COLORS[i % LANG_COLORS.length]}">${once('opacity', 0, 1, i * 0.08, 0.9)}</rect>`;
     acc += wSeg;
   });
   s.add(`<g clip-path="url(#${clips})">${segs}<rect y="${sy}" width="70" height="14" fill="url(#sweep)" opacity=".5"><animate attributeName="x" dur="5s" repeatCount="indefinite" values="${sx - 70};${sx + sw}"/></rect></g>`);
@@ -285,9 +337,8 @@ function arsenal(d) {
     const col = LANG_COLORS[i % LANG_COLORS.length];
     const bx = 215, bw = 640, bh = 14;
     const fw = Math.max(5, Math.round((l.pct / 100) * bw));
-    const beg = (0.3 + i * 0.22).toFixed(2);
-    const anim = (attr, to, from = 0) =>
-      `<animate attributeName="${attr}" dur="16s" begin="${beg}s" repeatCount="indefinite" calcMode="spline" keyTimes="0;0.1;1" keySplines=".2 .7 .3 1;0 0 1 1" values="${from};${to};${to}"/>`;
+    const beg = (0.1 + i * 0.1).toFixed(2);
+    const anim = (attr, to, from = 0) => once(attr, from, to, Number(beg), 1.5);
     s.add(
       `<path d="M40,${y + 9}l6,-6l6,6l-6,6z" fill="${col}" class="pl" style="animation-delay:-${i * 0.5}s"/>` +
         `<text x="64" y="${y + 14}" ${SERIF} font-size="18" font-weight="700" letter-spacing="1.2" fill="${C.bone}">${esc(l.name)}</text>` +
@@ -418,6 +469,7 @@ mkdirSync(OUT, { recursive: true });
 const files = {
   'header.svg': header(),
   'divider.svg': divider(),
+  'journal.svg': journal(),
   'stats.svg': stats(data, hero),
   'arsenal.svg': arsenal(data),
   'nights.svg': nights(data),
