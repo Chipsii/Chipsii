@@ -8,6 +8,8 @@
 
 <h2 align="center">Hi 👋, I'm Hasib (Chipsii)</h2>
 
+<sub><i>Fog's rolling in. Ship something before dawn.</i></sub>
+
 <div align="center">
   <img src="https://raw.githubusercontent.com/Chipsii/Chipsii/output/hunt/journal.svg" alt="Hunter's Journal: junior software engineer learning LLMs and AI tools, open to collaborating, with a fun fact and contact email" width="100%" />
 </div>

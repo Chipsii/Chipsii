@@ -20,7 +20,7 @@ const CFG = {
   ],
   EXCLUDE_LANGS: [], // e.g. ['HTML', 'CSS']
   MAX_LANGS: 6,
-  FOOTER_LINE: 'Thank you for visiting, hunter.',
+  FOOTER_LINE: 'The Hunt ends at Dawn',
 };
 const OUT = join(process.env.OUT || 'dist', 'hunt');
 
