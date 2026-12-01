@@ -34,7 +34,7 @@ jobs:
           GH_USER: ${{ github.repository_owner }}
           GH_TOKEN: ${{ secrets.GH_PAT || secrets.GITHUB_TOKEN }}
           OUT: dist
-        run: node scripts/generate-hunt.mjs
+        run: node scripts/generate.mjs
 
       # The SVGs live on a separate "output" branch so main stays clean (README, scripts, workflow only).
       - name: Publish to the output branch
